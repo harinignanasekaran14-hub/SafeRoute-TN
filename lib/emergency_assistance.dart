@@ -729,7 +729,10 @@ class _EmergencyAssistanceDialogState extends State<EmergencyAssistanceDialog> {
     if (hospitals.isEmpty) return null;
     final pos = _activePosition;
     if (pos != null &&
-        EmergencyLocationHelper.isValidCoordinate(pos.latitude, pos.longitude)) {
+        EmergencyLocationHelper.isValidCoordinate(
+          pos.latitude,
+          pos.longitude,
+        )) {
       hospitals.sort((a, b) {
         final distA = Geolocator.distanceBetween(
           pos.latitude,
@@ -756,7 +759,10 @@ class _EmergencyAssistanceDialogState extends State<EmergencyAssistanceDialog> {
     if (stations.isEmpty) return null;
     final pos = _activePosition;
     if (pos != null &&
-        EmergencyLocationHelper.isValidCoordinate(pos.latitude, pos.longitude)) {
+        EmergencyLocationHelper.isValidCoordinate(
+          pos.latitude,
+          pos.longitude,
+        )) {
       stations.sort((a, b) {
         final distA = Geolocator.distanceBetween(
           pos.latitude,
@@ -792,7 +798,9 @@ class _EmergencyAssistanceDialogState extends State<EmergencyAssistanceDialog> {
       await EmergencyCallService.copyToClipboard(
         context,
         message,
-        _isTamil ? '✓ செய்தி நகலெடுக்கப்பட்டது' : '✓ Message copied to clipboard',
+        _isTamil
+            ? '✓ செய்தி நகலெடுக்கப்பட்டது'
+            : '✓ Message copied to clipboard',
       );
     }
   }
@@ -813,7 +821,9 @@ class _EmergencyAssistanceDialogState extends State<EmergencyAssistanceDialog> {
       await EmergencyCallService.copyToClipboard(
         context,
         message,
-        _isTamil ? '✓ செய்தி நகலெடுக்கப்பட்டது' : '✓ Message copied to clipboard',
+        _isTamil
+            ? '✓ செய்தி நகலெடுக்கப்பட்டது'
+            : '✓ Message copied to clipboard',
       );
     }
   }
@@ -963,11 +973,19 @@ class _EmergencyAssistanceDialogState extends State<EmergencyAssistanceDialog> {
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
                 color: _isTamil
-                    ? NeonTheme.neonAmber.withValues(alpha: 0.2)
-                    : NeonTheme.neonCyan.withValues(alpha: 0.15),
+                    ? NeonTheme.adaptiveAccent(
+                        NeonTheme.neonAmber,
+                        isDark,
+                      ).withValues(alpha: 0.16)
+                    : NeonTheme.adaptiveAccent(
+                        NeonTheme.neonCyan,
+                        isDark,
+                      ).withValues(alpha: 0.14),
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(
-                  color: _isTamil ? NeonTheme.neonAmber : NeonTheme.neonCyan,
+                  color: _isTamil
+                      ? NeonTheme.adaptiveAccent(NeonTheme.neonAmber, isDark)
+                      : NeonTheme.adaptiveAccent(NeonTheme.neonCyan, isDark),
                   width: 0.8,
                 ),
               ),
@@ -977,7 +995,9 @@ class _EmergencyAssistanceDialogState extends State<EmergencyAssistanceDialog> {
                   Icon(
                     Icons.translate_rounded,
                     size: 12,
-                    color: _isTamil ? NeonTheme.neonAmber : NeonTheme.neonCyan,
+                    color: _isTamil
+                        ? NeonTheme.adaptiveAccent(NeonTheme.neonAmber, isDark)
+                        : NeonTheme.adaptiveAccent(NeonTheme.neonCyan, isDark),
                   ),
                   const SizedBox(width: 4),
                   Text(
@@ -986,8 +1006,14 @@ class _EmergencyAssistanceDialogState extends State<EmergencyAssistanceDialog> {
                       fontSize: 10,
                       fontWeight: FontWeight.w800,
                       color: _isTamil
-                          ? NeonTheme.neonAmber
-                          : NeonTheme.neonCyan,
+                          ? NeonTheme.adaptiveAccent(
+                              NeonTheme.neonAmber,
+                              isDark,
+                            )
+                          : NeonTheme.adaptiveAccent(
+                              NeonTheme.neonCyan,
+                              isDark,
+                            ),
                     ),
                   ),
                 ],
@@ -1145,7 +1171,8 @@ class _EmergencyAssistanceDialogState extends State<EmergencyAssistanceDialog> {
 
   Widget _buildLocationSharingSection(bool isDark, bool isMobile) {
     final pos = _activePosition;
-    final hasValidGps = pos != null &&
+    final hasValidGps =
+        pos != null &&
         EmergencyLocationHelper.isValidCoordinate(pos.latitude, pos.longitude);
 
     final lat = pos?.latitude;
@@ -1184,10 +1211,11 @@ class _EmergencyAssistanceDialogState extends State<EmergencyAssistanceDialog> {
               Container(
                 padding: const EdgeInsets.all(7),
                 decoration: BoxDecoration(
-                  color: (hasValidGps
-                          ? const Color(0xff00E5A8)
-                          : const Color(0xffFFB020))
-                      .withValues(alpha: 0.18),
+                  color:
+                      (hasValidGps
+                              ? const Color(0xff00E5A8)
+                              : const Color(0xffFFB020))
+                          .withValues(alpha: 0.18),
                   borderRadius: BorderRadius.circular(9),
                 ),
                 child: Icon(
@@ -1218,7 +1246,9 @@ class _EmergencyAssistanceDialogState extends State<EmergencyAssistanceDialog> {
                       EmergencyAssistanceLocalization.snapshotNotice(_isTamil),
                       style: TextStyle(
                         fontSize: 10,
-                        color: isDark ? Colors.white60 : const Color(0xff64748B),
+                        color: isDark
+                            ? Colors.white60
+                            : const Color(0xff64748B),
                       ),
                     ),
                   ],
@@ -1232,7 +1262,9 @@ class _EmergencyAssistanceDialogState extends State<EmergencyAssistanceDialog> {
                 )
               else if (widget.onRefreshLocation != null)
                 IconButton(
-                  tooltip: _isTamil ? 'இருப்பிடத்தைப் புதுப்பி' : 'Refresh Location',
+                  tooltip: _isTamil
+                      ? 'இருப்பிடத்தைப் புதுப்பி'
+                      : 'Refresh Location',
                   icon: const Icon(Icons.my_location_rounded, size: 16),
                   color: hasValidGps
                       ? const Color(0xff00E5A8)
@@ -1268,7 +1300,9 @@ class _EmergencyAssistanceDialogState extends State<EmergencyAssistanceDialog> {
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w700,
-                        color: isDark ? Colors.white70 : const Color(0xff1E293B),
+                        color: isDark
+                            ? Colors.white70
+                            : const Color(0xff1E293B),
                         fontFamily: 'monospace',
                       ),
                     ),
@@ -1342,7 +1376,9 @@ class _EmergencyAssistanceDialogState extends State<EmergencyAssistanceDialog> {
                     ),
                   ),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: isDark ? Colors.white70 : const Color(0xff334155),
+                    foregroundColor: isDark
+                        ? Colors.white70
+                        : const Color(0xff334155),
                     side: BorderSide(
                       color: isDark ? Colors.white24 : const Color(0xffCBD5E1),
                     ),
@@ -1372,7 +1408,9 @@ class _EmergencyAssistanceDialogState extends State<EmergencyAssistanceDialog> {
                     ),
                   ),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: isDark ? Colors.white70 : const Color(0xff334155),
+                    foregroundColor: isDark
+                        ? Colors.white70
+                        : const Color(0xff334155),
                     side: BorderSide(
                       color: isDark ? Colors.white24 : const Color(0xffCBD5E1),
                     ),
@@ -1391,7 +1429,9 @@ class _EmergencyAssistanceDialogState extends State<EmergencyAssistanceDialog> {
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xff141B26) : const Color(0xffFFFBEB),
+                color: isDark
+                    ? const Color(0xff141B26)
+                    : const Color(0xffFFFBEB),
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(
                   color: const Color(0xffFFB020).withValues(alpha: 0.3),
@@ -1411,7 +1451,9 @@ class _EmergencyAssistanceDialogState extends State<EmergencyAssistanceDialog> {
                       EmergencyAssistanceLocalization.gpsUnavailable(_isTamil),
                       style: TextStyle(
                         fontSize: 11,
-                        color: isDark ? Colors.white70 : const Color(0xff78350F),
+                        color: isDark
+                            ? Colors.white70
+                            : const Color(0xff78350F),
                       ),
                     ),
                   ),
@@ -1425,7 +1467,10 @@ class _EmergencyAssistanceDialogState extends State<EmergencyAssistanceDialog> {
                           horizontal: 8,
                           vertical: 4,
                         ),
-                        foregroundColor: const Color(0xff00E5A8),
+                        foregroundColor: NeonTheme.adaptiveAccent(
+                          const Color(0xff00E5A8),
+                          isDark,
+                        ),
                       ),
                       child: Text(
                         _isTamil ? 'கண்டறி' : 'Detect',
@@ -1509,8 +1554,14 @@ class _EmergencyAssistanceDialogState extends State<EmergencyAssistanceDialog> {
           OutlinedButton.icon(
             onPressed: widget.onOpenNearbyPlaces,
             style: OutlinedButton.styleFrom(
-              foregroundColor: NeonTheme.neonCyan,
-              side: const BorderSide(color: NeonTheme.neonCyan, width: 1.1),
+              foregroundColor: NeonTheme.adaptiveAccent(
+                NeonTheme.neonCyan,
+                isDark,
+              ),
+              side: BorderSide(
+                color: NeonTheme.adaptiveAccent(NeonTheme.neonCyan, isDark),
+                width: 1.1,
+              ),
               padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
@@ -1681,10 +1732,10 @@ class _EmergencyAssistanceDialogState extends State<EmergencyAssistanceDialog> {
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.alt_route_rounded,
                 size: 15,
-                color: NeonTheme.neonCyan,
+                color: NeonTheme.adaptiveAccent(NeonTheme.neonCyan, isDark),
               ),
               const SizedBox(width: 6),
               Text(
@@ -1693,10 +1744,10 @@ class _EmergencyAssistanceDialogState extends State<EmergencyAssistanceDialog> {
                         _isTamil,
                       )
                     : EmergencyAssistanceLocalization.noRouteHeading(_isTamil),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w800,
-                  color: NeonTheme.neonCyan,
+                  color: NeonTheme.adaptiveAccent(NeonTheme.neonCyan, isDark),
                 ),
               ),
             ],

@@ -20,11 +20,18 @@ import 'main.dart';
 class PersonalSafetyProfile {
   final String vehicleMode;
   final String safetyPriority;
-  final String safetyMode; // 'General', 'Women Safety', 'Senior Friendly', 'Family Safety'
+  final String
+  safetyMode; // 'General', 'Women Safety', 'Senior Friendly', 'Family Safety'
   final String nightLightingPreference;
   final String weatherPreference;
   final String roadConditionPreference;
   final String accessibilityPreference;
+  final bool accessibilityModeEnabled;
+  final bool wheelchairFriendly;
+  final bool avoidMappedStairs;
+  final bool preferMappedRamps;
+  final bool preferAccessibleCrossings;
+  final bool seniorFriendlyWalking;
   final bool preferEmergencyCoverage;
   final bool avoidPoorRoads;
   final String travelPurpose;
@@ -32,6 +39,19 @@ class PersonalSafetyProfile {
   final DateTime? updatedAt;
 
   String get travelMode => vehicleMode;
+
+  bool get hasAccessibilitySubPreferences =>
+      wheelchairFriendly ||
+      avoidMappedStairs ||
+      preferMappedRamps ||
+      preferAccessibleCrossings ||
+      seniorFriendlyWalking;
+
+  bool get isAccessibilityModeActive =>
+      accessibilityModeEnabled ||
+      accessibilityPreference == 'Prefer accessible routes' ||
+      safetyMode == 'Senior Friendly' ||
+      hasAccessibilitySubPreferences;
 
   const PersonalSafetyProfile({
     this.vehicleMode = 'Car',
@@ -41,6 +61,12 @@ class PersonalSafetyProfile {
     this.weatherPreference = 'Prefer safer weather conditions',
     this.roadConditionPreference = 'Prefer better road surfaces',
     this.accessibilityPreference = 'Standard',
+    this.accessibilityModeEnabled = false,
+    this.wheelchairFriendly = false,
+    this.avoidMappedStairs = false,
+    this.preferMappedRamps = false,
+    this.preferAccessibleCrossings = false,
+    this.seniorFriendlyWalking = false,
     this.preferEmergencyCoverage = false,
     this.avoidPoorRoads = false,
     this.travelPurpose = 'Daily commute',
@@ -118,6 +144,12 @@ class PersonalSafetyProfile {
     String? weatherPreference,
     String? roadConditionPreference,
     String? accessibilityPreference,
+    bool? accessibilityModeEnabled,
+    bool? wheelchairFriendly,
+    bool? avoidMappedStairs,
+    bool? preferMappedRamps,
+    bool? preferAccessibleCrossings,
+    bool? seniorFriendlyWalking,
     bool? preferEmergencyCoverage,
     bool? avoidPoorRoads,
     String? travelPurpose,
@@ -135,6 +167,15 @@ class PersonalSafetyProfile {
           roadConditionPreference ?? this.roadConditionPreference,
       accessibilityPreference:
           accessibilityPreference ?? this.accessibilityPreference,
+      accessibilityModeEnabled:
+          accessibilityModeEnabled ?? this.accessibilityModeEnabled,
+      wheelchairFriendly: wheelchairFriendly ?? this.wheelchairFriendly,
+      avoidMappedStairs: avoidMappedStairs ?? this.avoidMappedStairs,
+      preferMappedRamps: preferMappedRamps ?? this.preferMappedRamps,
+      preferAccessibleCrossings:
+          preferAccessibleCrossings ?? this.preferAccessibleCrossings,
+      seniorFriendlyWalking:
+          seniorFriendlyWalking ?? this.seniorFriendlyWalking,
       preferEmergencyCoverage:
           preferEmergencyCoverage ?? this.preferEmergencyCoverage,
       avoidPoorRoads: avoidPoorRoads ?? this.avoidPoorRoads,
@@ -153,6 +194,12 @@ class PersonalSafetyProfile {
     'weather_preference': weatherPreference,
     'road_condition_preference': roadConditionPreference,
     'accessibility_preference': accessibilityPreference,
+    'accessibility_mode_enabled': accessibilityModeEnabled,
+    'wheelchair_friendly': wheelchairFriendly,
+    'avoid_mapped_stairs': avoidMappedStairs,
+    'prefer_mapped_ramps': preferMappedRamps,
+    'prefer_accessible_crossings': preferAccessibleCrossings,
+    'senior_friendly_walking': seniorFriendlyWalking,
     'prefer_emergency_coverage': preferEmergencyCoverage,
     'avoid_poor_roads': avoidPoorRoads,
     'travel_purpose': travelPurpose,
@@ -167,6 +214,11 @@ class PersonalSafetyProfile {
         parsedDate = DateTime.parse(json['updated_at'] as String);
       } catch (_) {}
     }
+
+    final accessPref =
+        (json['accessibility_preference'] ?? json['accessibility'])
+            as String? ??
+        defaultAccessibility;
 
     return PersonalSafetyProfile(
       vehicleMode:
@@ -185,10 +237,16 @@ class PersonalSafetyProfile {
           (json['road_condition_preference'] ?? json['road_condition'])
               as String? ??
           defaultRoad,
-      accessibilityPreference:
-          (json['accessibility_preference'] ?? json['accessibility'])
-              as String? ??
-          defaultAccessibility,
+      accessibilityPreference: accessPref,
+      accessibilityModeEnabled:
+          json['accessibility_mode_enabled'] as bool? ??
+          (accessPref == 'Prefer accessible routes'),
+      wheelchairFriendly: json['wheelchair_friendly'] as bool? ?? false,
+      avoidMappedStairs: json['avoid_mapped_stairs'] as bool? ?? false,
+      preferMappedRamps: json['prefer_mapped_ramps'] as bool? ?? false,
+      preferAccessibleCrossings:
+          json['prefer_accessible_crossings'] as bool? ?? false,
+      seniorFriendlyWalking: json['senior_friendly_walking'] as bool? ?? false,
       preferEmergencyCoverage:
           json['prefer_emergency_coverage'] as bool? ?? false,
       avoidPoorRoads: json['avoid_poor_roads'] as bool? ?? false,
@@ -342,6 +400,31 @@ class SafetyProfileLocalization {
   static String preferAccessible(bool isTamil) => isTamil
       ? 'அணுகக்கூடிய வழிகளுக்கு முன்னுரிமை'
       : 'Prefer accessible routes';
+
+  static String accessibilityMode(bool isTamil) =>
+      isTamil ? 'அணுகல் முறை' : 'Accessibility Mode';
+
+  static String wheelchairFriendly(bool isTamil) =>
+      isTamil ? 'சக்கர நாற்காலி நட்பு வழி' : 'Wheelchair-friendly routing';
+
+  static String avoidMappedStairs(bool isTamil) =>
+      isTamil ? 'படிகள் உள்ள வழிகளைத் தவிர்க்கவும்' : 'Avoid mapped stairs';
+
+  static String preferMappedRamps(bool isTamil) => isTamil
+      ? 'சாய்தள வசதி உள்ள வழிகளுக்கு முன்னுரிமை'
+      : 'Prefer mapped ramps';
+
+  static String preferAccessibleCrossings(bool isTamil) => isTamil
+      ? 'அணுகக்கூடிய பாதசாரி கடப்புகளுக்கு முன்னுரிமை'
+      : 'Prefer mapped accessible pedestrian crossings';
+
+  static String seniorFriendlyWalking(bool isTamil) => isTamil
+      ? 'மூத்த குடிமக்களுக்கு உகந்த நடைபாதை'
+      : 'Senior-friendly walking considerations';
+
+  static String accessibilityDataNote(bool isTamil) => isTamil
+      ? 'பயன்படுத்தப்படும் தரவு: சரிபார்க்கப்பட்ட OpenStreetMap அணுகல் குறிச்சொற்கள் மட்டும்.'
+      : 'Evaluates mapped OpenStreetMap tags only; unmapped features cannot be guaranteed.';
 
   static String travelContextHeading(bool isTamil) =>
       isTamil ? 'பயண சூழல் / நோக்கம்' : 'Travel Purpose / Context';
@@ -552,17 +635,32 @@ class PreferenceMatchEvaluator {
     if (accessFactor != null &&
         accessFactor.relevant &&
         accessFactor.score != null) {
-      if (profile.accessibilityPreference == 'Prefer accessible routes') {
-        const weight = 10.0;
+      if (profile.isAccessibilityModeActive) {
+        final weight = profile.hasAccessibilitySubPreferences ? 20.0 : 10.0;
         totalWeight += weight;
         accumulatedScore += (accessFactor.score! / 100.0) * weight;
         if (accessFactor.score! >= 60) {
-          matchFactors.add(
-            'Accessible sidewalk and infrastructure tags verified',
+          final hasSteps = (evaluation.roadSegments ?? const []).any(
+            (s) =>
+                s.highway?.toLowerCase().trim() == 'steps' ||
+                s.highway?.toLowerCase().trim() == 'stairs',
           );
-          tamilMatchFactors.add(
-            'சரிபார்க்கப்பட்ட நடைபாதை மற்றும் அணுகல் வசதிகள்',
-          );
+          if ((profile.avoidMappedStairs || profile.wheelchairFriendly) &&
+              hasSteps) {
+            matchFactors.add(
+              'Mapped steps detected along corridor despite step-avoidance preference',
+            );
+            tamilMatchFactors.add(
+              'படிகள் தவிர்க்கும் விருப்பம் இருந்தபோதிலும் வழியில் படிகள் கண்டறியப்பட்டன',
+            );
+          } else {
+            matchFactors.add(
+              'Mapped accessibility tags align with mobility preferences',
+            );
+            tamilMatchFactors.add(
+              'சரிபார்க்கப்பட்ட அணுகல் வசதி குறிச்சொற்கள் விருப்பங்களுடன் பொருந்துகின்றன',
+            );
+          }
         }
       }
     }
@@ -1328,7 +1426,9 @@ class _PersonalSafetyProfileDialogState
               : 'Tailor route intelligence to your specific travel needs',
           style: TextStyle(
             fontSize: 10,
-            color: isDark ? NeonTheme.textSecondaryDark : NeonTheme.textSecondaryLight,
+            color: isDark
+                ? NeonTheme.textSecondaryDark
+                : NeonTheme.textSecondaryLight,
           ),
         ),
         const SizedBox(height: 8),
@@ -1343,9 +1443,7 @@ class _PersonalSafetyProfileDialogState
             isDark: isDark,
             onTap: () {
               setState(() {
-                _profile = _profile.copyWith(
-                  safetyMode: m.$1,
-                );
+                _profile = _profile.copyWith(safetyMode: m.$1);
               });
             },
           ),
@@ -1355,7 +1453,7 @@ class _PersonalSafetyProfileDialogState
     );
   }
 
-    // --------------------------------------------------------------------------
+  // --------------------------------------------------------------------------
   // 2. SAFETY PRIORITY
   // --------------------------------------------------------------------------
 
@@ -1617,25 +1715,274 @@ class _PersonalSafetyProfileDialogState
   }
 
   Widget _buildAccessibilitySection(bool isDark) {
-    return _buildRadioGroupCard(
-      title: '♿ ${SafetyProfileLocalization.accessibilityHeading(_isTamil)}',
-      options: [
-        ('Standard', SafetyProfileLocalization.standardAccess(_isTamil)),
-        (
-          'Prefer accessible routes',
-          SafetyProfileLocalization.preferAccessible(_isTamil),
+    final accent = NeonTheme.adaptiveAccent(NeonTheme.neonCyan, isDark);
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: isDark
+            ? NeonTheme.bgDark.withValues(alpha: 0.6)
+            : const Color(0xffF8FAFC),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: _profile.isAccessibilityModeActive
+              ? accent.withValues(alpha: 0.45)
+              : (isDark ? Colors.white10 : Colors.black12),
+          width: _profile.isAccessibilityModeActive ? 1.1 : 0.8,
         ),
-      ],
-      selectedValue: _profile.accessibilityPreference,
-      onSelected: (val) {
-        setState(() {
-          _profile = _profile.copyWith(
-            accessibilityPreference: val,
-            isConfigured: true,
-          );
-        });
-      },
-      isDark: isDark,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '♿ ${SafetyProfileLocalization.accessibilityHeading(_isTamil)}',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w800,
+                    color: isDark ? Colors.white : Colors.black87,
+                  ),
+                ),
+              ),
+              Semantics(
+                label: SafetyProfileLocalization.accessibilityMode(_isTamil),
+                toggled: _profile.accessibilityModeEnabled,
+                child: Switch.adaptive(
+                  value: _profile.accessibilityModeEnabled,
+                  activeThumbColor: accent,
+                  materialTapTargetSize: MaterialTapTargetSize.padded,
+                  onChanged: (enabled) {
+                    setState(() {
+                      _profile = _profile.copyWith(
+                        accessibilityModeEnabled: enabled,
+                        accessibilityPreference: enabled
+                            ? 'Prefer accessible routes'
+                            : 'Standard',
+                        isConfigured: true,
+                      );
+                    });
+                  },
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          for (final opt in [
+            ('Standard', SafetyProfileLocalization.standardAccess(_isTamil)),
+            (
+              'Prefer accessible routes',
+              SafetyProfileLocalization.preferAccessible(_isTamil),
+            ),
+          ]) ...[
+            InkWell(
+              onTap: () {
+                setState(() {
+                  final preferAccess = opt.$1 == 'Prefer accessible routes';
+                  _profile = _profile.copyWith(
+                    accessibilityPreference: opt.$1,
+                    accessibilityModeEnabled: preferAccess
+                        ? true
+                        : _profile.accessibilityModeEnabled,
+                    isConfigured: true,
+                  );
+                });
+              },
+              borderRadius: BorderRadius.circular(6),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 36),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 3),
+                  child: Row(
+                    children: [
+                      Icon(
+                        _profile.accessibilityPreference == opt.$1
+                            ? Icons.radio_button_checked
+                            : Icons.radio_button_off,
+                        size: 14,
+                        color: _profile.accessibilityPreference == opt.$1
+                            ? NeonTheme.safeGreen
+                            : Colors.grey,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          opt.$2,
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight:
+                                _profile.accessibilityPreference == opt.$1
+                                ? FontWeight.w700
+                                : FontWeight.w400,
+                            color: _profile.accessibilityPreference == opt.$1
+                                ? (isDark ? Colors.white : Colors.black87)
+                                : (isDark
+                                      ? NeonTheme.textSecondaryDark
+                                      : NeonTheme.textSecondaryLight),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+          const Divider(height: 14),
+          Text(
+            SafetyProfileLocalization.accessibilityMode(_isTamil).toUpperCase(),
+            style: TextStyle(
+              fontSize: 9.5,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 0.5,
+              color: accent,
+            ),
+          ),
+          const SizedBox(height: 4),
+          _buildAccessibilitySubToggle(
+            label: SafetyProfileLocalization.wheelchairFriendly(_isTamil),
+            value: _profile.wheelchairFriendly,
+            isDark: isDark,
+            accent: accent,
+            onChanged: (v) => setState(() {
+              _profile = _profile.copyWith(
+                wheelchairFriendly: v,
+                accessibilityModeEnabled:
+                    v || _profile.accessibilityModeEnabled,
+                accessibilityPreference: v
+                    ? 'Prefer accessible routes'
+                    : _profile.accessibilityPreference,
+                isConfigured: true,
+              );
+            }),
+          ),
+          _buildAccessibilitySubToggle(
+            label: SafetyProfileLocalization.avoidMappedStairs(_isTamil),
+            value: _profile.avoidMappedStairs,
+            isDark: isDark,
+            accent: accent,
+            onChanged: (v) => setState(() {
+              _profile = _profile.copyWith(
+                avoidMappedStairs: v,
+                accessibilityModeEnabled:
+                    v || _profile.accessibilityModeEnabled,
+                accessibilityPreference: v
+                    ? 'Prefer accessible routes'
+                    : _profile.accessibilityPreference,
+                isConfigured: true,
+              );
+            }),
+          ),
+          _buildAccessibilitySubToggle(
+            label: SafetyProfileLocalization.preferMappedRamps(_isTamil),
+            value: _profile.preferMappedRamps,
+            isDark: isDark,
+            accent: accent,
+            onChanged: (v) => setState(() {
+              _profile = _profile.copyWith(
+                preferMappedRamps: v,
+                accessibilityModeEnabled:
+                    v || _profile.accessibilityModeEnabled,
+                accessibilityPreference: v
+                    ? 'Prefer accessible routes'
+                    : _profile.accessibilityPreference,
+                isConfigured: true,
+              );
+            }),
+          ),
+          _buildAccessibilitySubToggle(
+            label: SafetyProfileLocalization.preferAccessibleCrossings(
+              _isTamil,
+            ),
+            value: _profile.preferAccessibleCrossings,
+            isDark: isDark,
+            accent: accent,
+            onChanged: (v) => setState(() {
+              _profile = _profile.copyWith(
+                preferAccessibleCrossings: v,
+                accessibilityModeEnabled:
+                    v || _profile.accessibilityModeEnabled,
+                accessibilityPreference: v
+                    ? 'Prefer accessible routes'
+                    : _profile.accessibilityPreference,
+                isConfigured: true,
+              );
+            }),
+          ),
+          _buildAccessibilitySubToggle(
+            label: SafetyProfileLocalization.seniorFriendlyWalking(_isTamil),
+            value: _profile.seniorFriendlyWalking,
+            isDark: isDark,
+            accent: accent,
+            onChanged: (v) => setState(() {
+              _profile = _profile.copyWith(
+                seniorFriendlyWalking: v,
+                accessibilityModeEnabled:
+                    v || _profile.accessibilityModeEnabled,
+                accessibilityPreference: v
+                    ? 'Prefer accessible routes'
+                    : _profile.accessibilityPreference,
+                isConfigured: true,
+              );
+            }),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            SafetyProfileLocalization.accessibilityDataNote(_isTamil),
+            style: TextStyle(
+              fontSize: 9,
+              color: isDark
+                  ? NeonTheme.textSecondaryDark
+                  : NeonTheme.textSecondaryLight,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAccessibilitySubToggle({
+    required String label,
+    required bool value,
+    required bool isDark,
+    required Color accent,
+    required ValueChanged<bool> onChanged,
+  }) {
+    return InkWell(
+      onTap: () => onChanged(!value),
+      borderRadius: BorderRadius.circular(6),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 36),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: Row(
+            children: [
+              Icon(
+                value ? Icons.check_box_rounded : Icons.check_box_outline_blank,
+                size: 16,
+                color: value
+                    ? accent
+                    : (isDark ? Colors.white38 : Colors.black38),
+              ),
+              const SizedBox(width: 7),
+              Expanded(
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 10.2,
+                    fontWeight: value ? FontWeight.w700 : FontWeight.w400,
+                    color: value
+                        ? (isDark ? Colors.white : Colors.black87)
+                        : (isDark
+                              ? NeonTheme.textSecondaryDark
+                              : NeonTheme.textSecondaryLight),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 

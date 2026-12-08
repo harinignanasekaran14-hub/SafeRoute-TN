@@ -121,10 +121,9 @@ class SafeRouteJourney {
       journeyState == JourneyState.cancelled;
 
   /// Formatted route label identity (e.g. "Route 2 • SHORTEST")
-  String get displayRouteLabel =>
-      routeLabel != null && routeLabel!.isNotEmpty
-          ? routeLabel!
-          : 'Route ${routeIndex + 1}';
+  String get displayRouteLabel => routeLabel != null && routeLabel!.isNotEmpty
+      ? routeLabel!
+      : 'Route ${routeIndex + 1}';
 
   /// Elapsed time calculated from real start/end timestamps without GPS interpolation
   Duration? get elapsedDuration {
@@ -516,6 +515,8 @@ class SafeRouteJourneyModeView extends StatefulWidget {
   final int? etaMinutes;
   final bool isFollowingUser;
   final VoidCallback? onToggleFollowMe;
+  final bool? isTamil;
+  final ValueChanged<bool>? onToggleLanguage;
 
   const SafeRouteJourneyModeView({
     super.key,
@@ -545,6 +546,8 @@ class SafeRouteJourneyModeView extends StatefulWidget {
     this.etaMinutes,
     this.isFollowingUser = false,
     this.onToggleFollowMe,
+    this.isTamil,
+    this.onToggleLanguage,
   });
 
   @override
@@ -553,7 +556,8 @@ class SafeRouteJourneyModeView extends StatefulWidget {
 }
 
 class _SafeRouteJourneyModeViewState extends State<SafeRouteJourneyModeView> {
-  bool _isTamil = false;
+  bool _localIsTamil = false;
+  bool get _isTamil => widget.isTamil ?? _localIsTamil;
   bool _showHistoryView = false;
   List<SafeRouteJourney> _history = [];
   bool _isLoadingHistory = false;
@@ -561,7 +565,16 @@ class _SafeRouteJourneyModeViewState extends State<SafeRouteJourneyModeView> {
   @override
   void initState() {
     super.initState();
+    _localIsTamil = widget.isTamil ?? false;
     _loadHistory();
+  }
+
+  @override
+  void didUpdateWidget(covariant SafeRouteJourneyModeView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isTamil != null && widget.isTamil != oldWidget.isTamil) {
+      _localIsTamil = widget.isTamil!;
+    }
   }
 
   Future<void> _loadHistory() async {
@@ -593,6 +606,7 @@ class _SafeRouteJourneyModeViewState extends State<SafeRouteJourneyModeView> {
         final isDesktop = constraints.maxWidth >= 960;
         final isTablet =
             constraints.maxWidth >= 640 && constraints.maxWidth < 960;
+        final isMobile = constraints.maxWidth < 640;
 
         final hasMap = widget.mapWidget != null;
 
@@ -601,8 +615,8 @@ class _SafeRouteJourneyModeViewState extends State<SafeRouteJourneyModeView> {
             constraints: const BoxConstraints(maxWidth: 1200),
             child: SingleChildScrollView(
               padding: EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: hasMap ? 12 : 20,
+                horizontal: (hasMap && isMobile) ? 0 : 16,
+                vertical: hasMap ? (isMobile ? 0 : 12) : 20,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -616,14 +630,29 @@ class _SafeRouteJourneyModeViewState extends State<SafeRouteJourneyModeView> {
                       isTablet: isTablet,
                       availableMaxHeight: constraints.maxHeight,
                     ),
-                    const SizedBox(height: 14),
+                    SizedBox(height: isMobile ? 10 : 14),
                     if (journey.isPaused) ...[
-                      _buildPausedNotice(isDark),
+                      Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: isMobile ? 16 : 0,
+                        ),
+                        child: _buildPausedNotice(isDark),
+                      ),
                       const SizedBox(height: 14),
                     ],
-                    _buildLiveMetricsStrip(journey, isDark),
+                    Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: isMobile ? 16 : 0,
+                      ),
+                      child: _buildLiveMetricsStrip(journey, isDark),
+                    ),
                     const SizedBox(height: 16),
-                    _buildHeader(journey, isDark),
+                    Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: isMobile ? 16 : 0,
+                      ),
+                      child: _buildHeader(journey, isDark),
+                    ),
                     const SizedBox(height: 16),
                   ] else ...[
                     _buildHeader(journey, isDark),
@@ -638,7 +667,12 @@ class _SafeRouteJourneyModeViewState extends State<SafeRouteJourneyModeView> {
                   else if (isTablet)
                     _buildTabletLayout(journey, isDark)
                   else
-                    _buildMobileLayout(journey, isDark),
+                    Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: hasMap ? 16 : 0,
+                      ),
+                      child: _buildMobileLayout(journey, isDark),
+                    ),
                 ],
               ),
             ),
@@ -659,34 +693,48 @@ class _SafeRouteJourneyModeViewState extends State<SafeRouteJourneyModeView> {
     required bool isTablet,
     double? availableMaxHeight,
   }) {
+    final isMobile = !isDesktop && !isTablet;
     // Dynamic immersive live navigation map height for cockpit view to fit within viewport
     final height = (availableMaxHeight != null && availableMaxHeight.isFinite)
-        ? (availableMaxHeight - 24.0).clamp(isDesktop ? 520.0 : (isTablet ? 450.0 : 380.0), 740.0)
-        : (isDesktop ? 640.0 : (isTablet ? 520.0 : 440.0));
+        ? (isMobile
+              ? availableMaxHeight.clamp(520.0, 950.0)
+              : (availableMaxHeight - 24.0).clamp(
+                  isDesktop ? 520.0 : 450.0,
+                  740.0,
+                ))
+        : (isDesktop ? 640.0 : (isTablet ? 520.0 : 540.0));
 
     return Container(
       height: height,
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xff060C18) : const Color(0xffE2E8F0),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(
-          color: isDark ? NeonTheme.cyanBorder : const Color(0x350284C7),
-          width: 1.4,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: isDark
-                ? const Color(0xff00E5FF).withValues(alpha: 0.16)
-                : Colors.black.withValues(alpha: 0.08),
-            blurRadius: 18,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        color: isDark ? const Color(0xff060C18) : NeonTheme.lightBorder,
+        borderRadius: BorderRadius.circular(isMobile ? 0 : 22),
+        border: isMobile
+            ? null
+            : Border.all(
+                color: isDark
+                    ? NeonTheme.cyanBorder
+                    : NeonTheme.lightBorderStrong,
+                width: 1.4,
+              ),
+        boxShadow: isMobile
+            ? null
+            : [
+                BoxShadow(
+                  color: isDark
+                      ? const Color(0xff00E5FF).withValues(alpha: 0.16)
+                      : Colors.black.withValues(alpha: 0.08),
+                  blurRadius: 18,
+                  offset: const Offset(0, 4),
+                ),
+              ],
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(21),
-        child: widget.mapWidget!,
-      ),
+      child: isMobile
+          ? widget.mapWidget!
+          : ClipRRect(
+              borderRadius: BorderRadius.circular(21),
+              child: widget.mapWidget!,
+            ),
     );
   }
 
@@ -704,21 +752,24 @@ class _SafeRouteJourneyModeViewState extends State<SafeRouteJourneyModeView> {
             ? '${journey.routeSafetyScore!.round()}%'
             : (_isTamil ? 'கிடைக்கவில்லை' : 'Unavailable');
 
-        final statusText = widget.navigationStatus ??
+        final statusText =
+            widget.navigationStatus ??
             (widget.isOffRoute
                 ? (_isTamil ? 'வழியை விட்டு வெளியே' : 'Off Route')
                 : (widget.currentPosition != null
-                    ? (_isTamil ? 'வழியில் உள்ளது' : 'On Route')
-                    : (widget.isNavigationActive
-                        ? (_isTamil ? 'ஜிபிஎஸ் தேடுகிறது' : 'Waiting for GPS')
-                        : (_isTamil ? 'ஜிபிஎஸ் இல்லை' : 'GPS Standby'))));
+                      ? (_isTamil ? 'வழியில் உள்ளது' : 'On Route')
+                      : (widget.isNavigationActive
+                            ? (_isTamil
+                                  ? 'ஜிபிஎஸ் தேடுகிறது'
+                                  : 'Waiting for GPS')
+                            : (_isTamil ? 'ஜிபிஎஸ் இல்லை' : 'GPS Standby'))));
 
         final statusColor = widget.isOffRoute
             ? NeonTheme.warningGold
             : ((widget.currentPosition != null ||
-                    widget.navigationStatus == 'On Route')
-                ? NeonTheme.safeGreen
-                : const Color(0xff94A3B8));
+                      widget.navigationStatus == 'On Route')
+                  ? NeonTheme.safeGreen
+                  : const Color(0xff94A3B8));
 
         final items = [
           _buildMetricItem(
@@ -749,16 +800,16 @@ class _SafeRouteJourneyModeViewState extends State<SafeRouteJourneyModeView> {
             subtext: journey.routeSafetyScore == null
                 ? (_isTamil ? 'மதிப்பீடு இல்லை' : 'Not Evaluated')
                 : (journey.routeSafetyScore! >= 80
-                    ? (_isTamil ? 'பாதுகாப்பானது' : 'Verified Safe')
-                    : (_isTamil ? 'எச்சரிக்கை தேவை' : 'Caution Advised')),
+                      ? (_isTamil ? 'பாதுகாப்பானது' : 'Verified Safe')
+                      : (_isTamil ? 'எச்சரிக்கை தேவை' : 'Caution Advised')),
             isDark: isDark,
           ),
           _buildMetricItem(
             icon: widget.isOffRoute
                 ? Icons.warning_amber_rounded
                 : (widget.currentPosition != null
-                    ? Icons.gps_fixed_rounded
-                    : Icons.gps_not_fixed_rounded),
+                      ? Icons.gps_fixed_rounded
+                      : Icons.gps_not_fixed_rounded),
             iconColor: statusColor,
             label: _isTamil ? 'வழிசெலுத்தல் நிலை' : 'Live Navigation',
             value: statusText,
@@ -766,10 +817,12 @@ class _SafeRouteJourneyModeViewState extends State<SafeRouteJourneyModeView> {
             subtext: widget.isOffRoute && widget.distanceFromRouteMeters != null
                 ? '${widget.distanceFromRouteMeters!.round()}m from route'
                 : (widget.currentPosition != null
-                    ? (_isTamil ? 'செயலில் உள்ள ஜிபிஎஸ்' : 'Device GPS Active')
-                    : (_isTamil
-                        ? 'சமிக்ஞைக்காக காத்திருக்கிறது'
-                        : 'Awaiting GPS lock')),
+                      ? (_isTamil
+                            ? 'செயலில் உள்ள ஜிபிஎஸ்'
+                            : 'Device GPS Active')
+                      : (_isTamil
+                            ? 'சமிக்ஞைக்காக காத்திருக்கிறது'
+                            : 'Awaiting GPS lock')),
             isDark: isDark,
           ),
         ];
@@ -867,7 +920,8 @@ class _SafeRouteJourneyModeViewState extends State<SafeRouteJourneyModeView> {
                 style: TextStyle(
                   fontSize: 14.5,
                   fontWeight: FontWeight.w900,
-                  color: valueColor ??
+                  color:
+                      valueColor ??
                       (isDark
                           ? NeonTheme.textPrimaryDark
                           : NeonTheme.textPrimaryLight),
@@ -991,12 +1045,16 @@ class _SafeRouteJourneyModeViewState extends State<SafeRouteJourneyModeView> {
                                 color: journey.journeyState.color,
                               ),
                               const SizedBox(width: 4),
-                              Text(
-                                journey.journeyState.label(_isTamil),
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w800,
-                                  color: journey.journeyState.color,
+                              Flexible(
+                                child: Text(
+                                  journey.journeyState.label(_isTamil),
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w800,
+                                    color: journey.journeyState.color,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ),
                             ],
@@ -1008,19 +1066,28 @@ class _SafeRouteJourneyModeViewState extends State<SafeRouteJourneyModeView> {
                             vertical: 3,
                           ),
                           decoration: BoxDecoration(
-                            color: NeonTheme.neonCyan.withValues(alpha: 0.16),
+                            color: NeonTheme.adaptiveAccent(
+                              NeonTheme.neonCyan,
+                              isDark,
+                            ).withValues(alpha: 0.14),
                             borderRadius: BorderRadius.circular(6),
                             border: Border.all(
-                              color: NeonTheme.neonCyan.withValues(alpha: 0.5),
+                              color: NeonTheme.adaptiveAccent(
+                                NeonTheme.neonCyan,
+                                isDark,
+                              ).withValues(alpha: 0.45),
                               width: 0.8,
                             ),
                           ),
                           child: Text(
                             journey.displayRouteLabel,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w800,
-                              color: NeonTheme.neonCyan,
+                              color: NeonTheme.adaptiveAccent(
+                                NeonTheme.neonCyan,
+                                isDark,
+                              ),
                             ),
                           ),
                         ),
@@ -1043,7 +1110,14 @@ class _SafeRouteJourneyModeViewState extends State<SafeRouteJourneyModeView> {
               ),
               // Language Switcher
               InkWell(
-                onTap: () => setState(() => _isTamil = !_isTamil),
+                onTap: () {
+                  final next = !_isTamil;
+                  if (widget.onToggleLanguage != null) {
+                    widget.onToggleLanguage!(next);
+                  } else {
+                    setState(() => _localIsTamil = next);
+                  }
+                },
                 borderRadius: BorderRadius.circular(8),
                 child: Container(
                   padding: const EdgeInsets.symmetric(
@@ -1052,13 +1126,25 @@ class _SafeRouteJourneyModeViewState extends State<SafeRouteJourneyModeView> {
                   ),
                   decoration: BoxDecoration(
                     color: _isTamil
-                        ? NeonTheme.neonAmber.withValues(alpha: 0.18)
-                        : NeonTheme.neonCyan.withValues(alpha: 0.15),
+                        ? NeonTheme.adaptiveAccent(
+                            NeonTheme.neonAmber,
+                            isDark,
+                          ).withValues(alpha: 0.16)
+                        : NeonTheme.adaptiveAccent(
+                            NeonTheme.neonCyan,
+                            isDark,
+                          ).withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(8),
                     border: Border.all(
                       color: _isTamil
-                          ? NeonTheme.neonAmber
-                          : NeonTheme.neonCyan,
+                          ? NeonTheme.adaptiveAccent(
+                              NeonTheme.neonAmber,
+                              isDark,
+                            )
+                          : NeonTheme.adaptiveAccent(
+                              NeonTheme.neonCyan,
+                              isDark,
+                            ),
                       width: 0.8,
                     ),
                   ),
@@ -1068,8 +1154,14 @@ class _SafeRouteJourneyModeViewState extends State<SafeRouteJourneyModeView> {
                       fontSize: 10.5,
                       fontWeight: FontWeight.w800,
                       color: _isTamil
-                          ? NeonTheme.neonAmber
-                          : NeonTheme.neonCyan,
+                          ? NeonTheme.adaptiveAccent(
+                              NeonTheme.neonAmber,
+                              isDark,
+                            )
+                          : NeonTheme.adaptiveAccent(
+                              NeonTheme.neonCyan,
+                              isDark,
+                            ),
                     ),
                   ),
                 ),
@@ -1095,8 +1187,15 @@ class _SafeRouteJourneyModeViewState extends State<SafeRouteJourneyModeView> {
               OutlinedButton.icon(
                 onPressed: widget.onRefreshSafety,
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: NeonTheme.neonCyan,
-                  side: const BorderSide(color: NeonTheme.cyanBorder),
+                  foregroundColor: NeonTheme.adaptiveAccent(
+                    NeonTheme.neonCyan,
+                    isDark,
+                  ),
+                  side: BorderSide(
+                    color: isDark
+                        ? NeonTheme.cyanBorder
+                        : NeonTheme.lightBorder,
+                  ),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 12,
                     vertical: 8,
@@ -1119,18 +1218,25 @@ class _SafeRouteJourneyModeViewState extends State<SafeRouteJourneyModeView> {
                 ElevatedButton.icon(
                   onPressed: widget.onPauseJourney,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: NeonTheme.warningGold.withValues(
-                      alpha: 0.2,
+                    backgroundColor: NeonTheme.adaptiveAccent(
+                      NeonTheme.warningGold,
+                      isDark,
+                    ).withValues(alpha: isDark ? 0.2 : 0.12),
+                    foregroundColor: NeonTheme.adaptiveAccent(
+                      NeonTheme.warningGold,
+                      isDark,
                     ),
-                    foregroundColor: NeonTheme.warningGold,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 14,
                       vertical: 8,
                     ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10),
-                      side: const BorderSide(
-                        color: NeonTheme.warningGold,
+                      side: BorderSide(
+                        color: NeonTheme.adaptiveAccent(
+                          NeonTheme.warningGold,
+                          isDark,
+                        ),
                         width: 1.1,
                       ),
                     ),
@@ -1149,16 +1255,25 @@ class _SafeRouteJourneyModeViewState extends State<SafeRouteJourneyModeView> {
                 ElevatedButton.icon(
                   onPressed: widget.onResumeJourney,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: NeonTheme.safeGreen.withValues(alpha: 0.2),
-                    foregroundColor: NeonTheme.safeGreen,
+                    backgroundColor: NeonTheme.adaptiveAccent(
+                      NeonTheme.safeGreen,
+                      isDark,
+                    ).withValues(alpha: isDark ? 0.2 : 0.12),
+                    foregroundColor: NeonTheme.adaptiveAccent(
+                      NeonTheme.safeGreen,
+                      isDark,
+                    ),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 14,
                       vertical: 8,
                     ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10),
-                      side: const BorderSide(
-                        color: NeonTheme.safeGreen,
+                      side: BorderSide(
+                        color: NeonTheme.adaptiveAccent(
+                          NeonTheme.safeGreen,
+                          isDark,
+                        ),
                         width: 1.1,
                       ),
                     ),
@@ -1521,26 +1636,17 @@ class _SafeRouteJourneyModeViewState extends State<SafeRouteJourneyModeView> {
           const SizedBox(height: 14),
           Row(
             children: [
-              Container(
-                width: 60,
-                height: 60,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: ratingColor.withValues(alpha: 0.16),
-                  border: Border.all(color: ratingColor, width: 2.2),
-                ),
-                child: Center(
-                  child: Text(
-                    journey.routeSafetyScore != null
-                        ? journey.routeSafetyScore!.round().toString()
-                        : '--',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w900,
-                      color: ratingColor,
-                    ),
-                  ),
-                ),
+              AnimatedSafetyScoreGauge(
+                targetScore: journey.routeSafetyScore,
+                isDark: isDark,
+                activeColor: ratingColor,
+                size: 60.0,
+                animationKey: journey.id,
+                showPercentSign: false,
+                subtitleLabel: null,
+                unavailableSubtitle: null,
+                valueColor: ratingColor,
+                unavailableValueColor: ratingColor,
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -1848,11 +1954,11 @@ class _SafeRouteJourneyModeViewState extends State<SafeRouteJourneyModeView> {
             children: [
               Expanded(
                 child: Text(
-                'Preference Match: $match',
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                ),
+                  'Preference Match: $match',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -2022,8 +2128,9 @@ class _SafeRouteJourneyModeViewState extends State<SafeRouteJourneyModeView> {
         children: [
           _cardTitle(
             icon: Icons.route_rounded,
-            iconColor:
-                hasRealGps ? NeonTheme.neonCyan : const Color(0xff64748B),
+            iconColor: hasRealGps
+                ? NeonTheme.neonCyan
+                : const Color(0xff64748B),
             title: SafeRouteJourneyLocalization.routeProgress(_isTamil),
             isDark: isDark,
           ),
@@ -2067,12 +2174,12 @@ class _SafeRouteJourneyModeViewState extends State<SafeRouteJourneyModeView> {
                 Expanded(
                   child: Text(
                     _isTamil
-                      ? 'கடந்தது: ${widget.traveledKm?.toStringAsFixed(1) ?? '0.0'} km'
-                      : 'Traveled: ${widget.traveledKm?.toStringAsFixed(1) ?? '0.0'} km',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: isDark ? Colors.white70 : Colors.black87,
+                        ? 'கடந்தது: ${widget.traveledKm?.toStringAsFixed(1) ?? '0.0'} km'
+                        : 'Traveled: ${widget.traveledKm?.toStringAsFixed(1) ?? '0.0'} km',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: isDark ? Colors.white70 : Colors.black87,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -2082,12 +2189,12 @@ class _SafeRouteJourneyModeViewState extends State<SafeRouteJourneyModeView> {
                 Expanded(
                   child: Text(
                     _isTamil
-                      ? 'மீதம்: ${widget.distanceRemainingKm?.toStringAsFixed(1) ?? '0.0'} km'
-                      : 'Remaining: ${widget.distanceRemainingKm?.toStringAsFixed(1) ?? '0.0'} km',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: isDark ? Colors.white70 : Colors.black87,
+                        ? 'மீதம்: ${widget.distanceRemainingKm?.toStringAsFixed(1) ?? '0.0'} km'
+                        : 'Remaining: ${widget.distanceRemainingKm?.toStringAsFixed(1) ?? '0.0'} km',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: isDark ? Colors.white70 : Colors.black87,
                     ),
                     textAlign: TextAlign.right,
                     maxLines: 1,
@@ -2113,11 +2220,11 @@ class _SafeRouteJourneyModeViewState extends State<SafeRouteJourneyModeView> {
                   child: Text(
                     widget.isOffRoute
                         ? (_isTamil
-                            ? 'வழியை விட்டு வெளியே (${widget.distanceFromRouteMeters?.round() ?? 0}m)'
-                            : 'Off Route (${widget.distanceFromRouteMeters?.round() ?? 0}m)')
+                              ? 'வழியை விட்டு வெளியே (${widget.distanceFromRouteMeters?.round() ?? 0}m)'
+                              : 'Off Route (${widget.distanceFromRouteMeters?.round() ?? 0}m)')
                         : (_isTamil
-                            ? 'நேரலை ஜிபிஎஸ் செயலில் உள்ளது (வழியில்)'
-                            : 'Live GPS Active (On Route)'),
+                              ? 'நேரலை ஜிபிஎஸ் செயலில் உள்ளது (வழியில்)'
+                              : 'Live GPS Active (On Route)'),
                     style: TextStyle(
                       fontSize: 10.5,
                       fontWeight: FontWeight.w700,
@@ -2142,8 +2249,8 @@ class _SafeRouteJourneyModeViewState extends State<SafeRouteJourneyModeView> {
                   child: Text(
                     widget.isNavigationActive
                         ? (_isTamil
-                            ? 'ஜிபிஎஸ் சமிக்ஞைக்காக காத்திருக்கிறது...'
-                            : 'Waiting for device GPS signal...')
+                              ? 'ஜிபிஎஸ் சமிக்ஞைக்காக காத்திருக்கிறது...'
+                              : 'Waiting for device GPS signal...')
                         : SafeRouteJourneyLocalization.progressUnavailable(
                             _isTamil,
                           ),
@@ -2524,7 +2631,12 @@ class _SafeRouteJourneyModeViewState extends State<SafeRouteJourneyModeView> {
     return BoxDecoration(
       color: isDark ? NeonTheme.cardDark : NeonTheme.cardLight,
       borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: borderColor.withValues(alpha: 0.4), width: 1.2),
+      border: Border.all(
+        color: isDark
+            ? borderColor.withValues(alpha: 0.4)
+            : NeonTheme.lightBorder,
+        width: 1.2,
+      ),
       boxShadow: NeonTheme.cardShadow(isDark),
     );
   }
@@ -2535,9 +2647,10 @@ class _SafeRouteJourneyModeViewState extends State<SafeRouteJourneyModeView> {
     required String title,
     required bool isDark,
   }) {
+    final effectiveColor = NeonTheme.adaptiveAccent(iconColor, isDark);
     return Row(
       children: [
-        Icon(icon, size: 16, color: iconColor),
+        Icon(icon, size: 16, color: effectiveColor),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
@@ -2842,9 +2955,11 @@ class JourneySummaryDialog extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: isDark ? NeonTheme.cardElevatedDark : const Color(0xffF8FAFC),
+        color: isDark ? NeonTheme.cardElevatedDark : NeonTheme.bgLightSecondary,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: isDark ? Colors.white10 : Colors.black12),
+        border: Border.all(
+          color: isDark ? Colors.white10 : NeonTheme.lightBorder,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

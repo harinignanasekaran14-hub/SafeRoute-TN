@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -21,21 +22,31 @@ void main() {
       expect(sharedLocationIdx, isNot(-1));
 
       // Check for SizedBox(width: 6) before and after SHARED LOCATION button
-      final beforeShared = mainDartContent.substring(sharedLocationIdx - 1400, sharedLocationIdx);
+      final beforeShared = mainDartContent.substring(
+        sharedLocationIdx - 1400,
+        sharedLocationIdx,
+      );
       expect(beforeShared.contains('SizedBox(width: 6)'), isTrue);
 
-      final afterShared = mainDartContent.substring(sharedLocationIdx, sharedLocationIdx + 700);
+      final afterShared = mainDartContent.substring(
+        sharedLocationIdx,
+        sharedLocationIdx + 700,
+      );
       expect(afterShared.contains('SizedBox(width: 6)'), isTrue);
     });
 
     test('2. _buildRouteSummaryCard avoids phantom stacked SizedBoxes before Route Comparison', () {
       // Must use Builder or conditional rendering so empty banners do not stack SizedBoxes
       expect(
-        mainDartContent.contains('final hazardBanner = _buildHazardAwareSmartRerouteBanner'),
+        mainDartContent.contains(
+          'final hazardBanner = _buildHazardAwareSmartRerouteBanner',
+        ),
         isTrue,
       );
       expect(
-        mainDartContent.contains('final weatherCard = _buildWeatherAlongRouteCard'),
+        mainDartContent.contains(
+          'final weatherCard = _buildWeatherAlongRouteCard',
+        ),
         isTrue,
       );
     });
@@ -59,27 +70,58 @@ void main() {
         mainDartContent.indexOf('constraints.maxWidth >= 700'),
       );
       expect(desktopBlock.contains('height: 500'), isTrue);
-      expect(desktopBlock.contains('_buildDashboardBottomStatusPill()'), isTrue);
+      expect(
+        desktopBlock.contains('_buildDashboardBottomStatusPill()'),
+        isTrue,
+      );
       expect(desktopBlock.contains('_buildRouteSummaryCard()'), isTrue);
     });
 
-    test('6. Tablet layout (700 <= width < 1050) has balanced 2-column card rows', () {
-      final tabletBlock = mainDartContent.substring(
-        mainDartContent.indexOf('constraints.maxWidth >= 700'),
-        mainDartContent.indexOf('width < 700'),
-      );
+    test(
+      '6. Tablet layout (700 <= width < 1050) has balanced 2-column card rows',
+      () {
+        final tabletStart = mainDartContent.indexOf(
+          'constraints.maxWidth >= 700',
+        );
+        final mobileStart = mainDartContent.indexOf(
+          '// Mobile layout (width < 700)',
+          tabletStart,
+        );
+        final tabletBlock = mainDartContent.substring(tabletStart, mobileStart);
 
-      // Verify 2-column rows for cards on tablet
-      expect(tabletBlock.contains('// Tablet Row 1: Route Summary & AI Safety Brief'), isTrue);
-      expect(tabletBlock.contains('// Tablet Row 2: Risk Forecast & Emergency Coverage'), isTrue);
-      expect(tabletBlock.contains('// Tablet Row 3: Smart Route Insights & Personal Safety Profile'), isTrue);
-      expect(tabletBlock.contains('_buildDashboardBottomStatusPill()'), isTrue);
-    });
+        // Verify 2-column rows for cards on tablet
+        expect(
+          tabletBlock.contains(
+            '// Tablet Row 1: Route Summary & AI Safety Brief',
+          ),
+          isTrue,
+        );
+        expect(
+          tabletBlock.contains(
+            '// Tablet Row 2: Risk Forecast & Emergency Coverage',
+          ),
+          isTrue,
+        );
+        expect(
+          tabletBlock.contains(
+            '// Tablet Row 3: Smart Route Insights & Personal Safety Profile',
+          ),
+          isTrue,
+        );
+        expect(
+          tabletBlock.contains('_buildDashboardBottomStatusPill()'),
+          isTrue,
+        );
+      },
+    );
 
     test('7. Mobile layout (width < 700) includes Bottom Status Pill and proper card hierarchy', () {
+      final mobileStart = mainDartContent.indexOf(
+        '// Mobile layout (width < 700)',
+      );
       final mobileBlock = mainDartContent.substring(
-        mainDartContent.indexOf('width < 700'),
-        mainDartContent.indexOf('Widget _buildRouteSummaryCard'),
+        mobileStart,
+        mainDartContent.indexOf('Widget _buildRouteSummaryCard', mobileStart),
       );
 
       expect(mobileBlock.contains('_buildDashboardBottomStatusPill()'), isTrue);
@@ -97,9 +139,15 @@ void main() {
       expect(desktopBlock.contains('_buildAiSafetyBriefCard()'), isTrue);
       expect(desktopBlock.contains('_buildSafetyRiskTimelineCard()'), isTrue);
       expect(desktopBlock.contains('_buildEmergencyCoverageCard()'), isTrue);
-      expect(desktopBlock.contains('_buildCompactSmartRouteInsightsCard()'), isTrue);
+      expect(
+        desktopBlock.contains('_buildCompactSmartRouteInsightsCard()'),
+        isTrue,
+      );
       expect(desktopBlock.contains('_buildRouteFacilitiesSection()'), isTrue);
-      expect(desktopBlock.contains('_buildCompactPersonalSafetyProfileCard()'), isTrue);
+      expect(
+        desktopBlock.contains('_buildCompactPersonalSafetyProfileCard()'),
+        isTrue,
+      );
     });
 
     test('9. Balanced 3-column desktop layout using measured card heights', () {
@@ -109,11 +157,26 @@ void main() {
       );
 
       // Verify Column 1: AI Safety Brief + Route Facilities
-      expect(desktopBlock.contains('// Column 1 (Left - ~627px): AI Safety Brief -> Route Facilities'), isTrue);
+      expect(
+        desktopBlock.contains(
+          '// Column 1 (Left - ~627px): AI Safety Brief -> Route Facilities',
+        ),
+        isTrue,
+      );
       // Verify Column 2: Safety Risk Timeline + Personal Safety Profile
-      expect(desktopBlock.contains('// Column 2 (Center - ~592px): Safety Risk Timeline -> Personal Safety Profile'), isTrue);
+      expect(
+        desktopBlock.contains(
+          '// Column 2 (Center - ~592px): Safety Risk Timeline -> Personal Safety Profile',
+        ),
+        isTrue,
+      );
       // Verify Column 3: Smart Route Insights -> Emergency Coverage
-      expect(desktopBlock.contains('// Column 3 (Right - ~561px): Smart Route Insights -> Emergency Coverage'), isTrue);
+      expect(
+        desktopBlock.contains(
+          '// Column 3 (Right - ~561px): Smart Route Insights -> Emergency Coverage',
+        ),
+        isTrue,
+      );
     });
   });
 }

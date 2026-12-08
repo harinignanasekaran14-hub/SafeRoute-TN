@@ -7,6 +7,7 @@
 // ============================================================================
 
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart' hide Path;
 
@@ -24,9 +25,14 @@ enum RouteRiskLevel {
   high,
   unavailable;
 
-  static RouteRiskLevel fromScore(double? score, {bool allowUnavailable = false}) {
+  static RouteRiskLevel fromScore(
+    double? score, {
+    bool allowUnavailable = false,
+  }) {
     if (score == null) {
-      return allowUnavailable ? RouteRiskLevel.unavailable : RouteRiskLevel.high;
+      return allowUnavailable
+          ? RouteRiskLevel.unavailable
+          : RouteRiskLevel.high;
     }
     if (score >= 75) return RouteRiskLevel.low;
     if (score >= 60) return RouteRiskLevel.moderate;
@@ -89,7 +95,8 @@ enum RouteRiskLevel {
       RouteRiskLevel.elevated =>
         'இந்த வழியில் பல சாத்தியமான ஆபத்துகள் சுட்டிக்காட்டப்படுகின்றன.',
       RouteRiskLevel.high => 'மதிப்பீட்டு அளவீடுகளின் அடிப்படையில் குறிப்பிடத்தக்க அபாயக் காரணிகள் கண்டறியப்பட்டுள்ளன.',
-      RouteRiskLevel.unavailable => 'ஆபத்தை மதிப்பிட போதிய சரிபார்க்கப்பட்ட தரவு இல்லை.',
+      RouteRiskLevel.unavailable =>
+        'ஆபத்தை மதிப்பிட போதிய சரிபார்க்கப்பட்ட தரவு இல்லை.',
     };
   }
 }
@@ -935,7 +942,8 @@ class SmartRiskForecastEngine {
     final origin = (originName != null && originName.trim().isNotEmpty)
         ? originName.trim()
         : 'Start';
-    final destination = (destinationName != null && destinationName.trim().isNotEmpty)
+    final destination =
+        (destinationName != null && destinationName.trim().isNotEmpty)
         ? destinationName.trim()
         : 'End';
 
@@ -981,7 +989,10 @@ class SmartRiskForecastEngine {
 
     final safety = evaluation.safety;
     final overallScore = safety.score!;
-    final overallLevel = RouteRiskLevel.fromScore(overallScore, allowUnavailable: true);
+    final overallLevel = RouteRiskLevel.fromScore(
+      overallScore,
+      allowUnavailable: true,
+    );
     final blackspotsCount = evaluation.blackspots.detectedBlackspots ?? 0;
     final hasBlackspots = blackspotsCount > 0;
 
@@ -989,29 +1000,45 @@ class SmartRiskForecastEngine {
     final verifiedFactors = <String>[];
     final unavailableFactors = <String>[];
 
-    final accFactor = safety.factors.where((f) => f.title == 'Accident Risk' || f.title == 'Verified blackspots').firstOrNull;
+    final accFactor = safety.factors
+        .where(
+          (f) => f.title == 'Accident Risk' || f.title == 'Verified blackspots',
+        )
+        .firstOrNull;
     if (accFactor != null && accFactor.relevant && accFactor.score != null) {
       verifiedFactors.add('Verified accident exposure');
     } else {
       unavailableFactors.add('Accident records unavailable');
     }
 
-    final roadFactor = safety.factors.where((f) => f.title == 'Road Condition' || f.title == 'Road condition').firstOrNull;
+    final roadFactor = safety.factors
+        .where(
+          (f) => f.title == 'Road Condition' || f.title == 'Road condition',
+        )
+        .firstOrNull;
     if (roadFactor != null && roadFactor.relevant && roadFactor.score != null) {
       verifiedFactors.add('Road condition');
     } else {
       unavailableFactors.add('Road condition unavailable');
     }
 
-    final weatherFactor = safety.factors.where((f) => f.title == 'Weather').firstOrNull;
-    if (weatherFactor != null && weatherFactor.relevant && weatherFactor.score != null) {
+    final weatherFactor = safety.factors
+        .where((f) => f.title == 'Weather')
+        .firstOrNull;
+    if (weatherFactor != null &&
+        weatherFactor.relevant &&
+        weatherFactor.score != null) {
       verifiedFactors.add('Weather');
     } else {
       unavailableFactors.add('Weather unavailable');
     }
 
-    final lightingFactor = safety.factors.where((f) => f.title == 'Lighting').firstOrNull;
-    if (lightingFactor != null && lightingFactor.relevant && lightingFactor.score != null) {
+    final lightingFactor = safety.factors
+        .where((f) => f.title == 'Lighting')
+        .firstOrNull;
+    if (lightingFactor != null &&
+        lightingFactor.relevant &&
+        lightingFactor.score != null) {
       verifiedFactors.add('Lighting coverage');
     } else {
       unavailableFactors.add('Lighting unavailable');
@@ -1019,7 +1046,8 @@ class SmartRiskForecastEngine {
 
     // DATA HONEST traffic check
     final traffic = evaluation.traffic;
-    final isTrafficAvailable = traffic != null &&
+    final isTrafficAvailable =
+        traffic != null &&
         traffic.coveragePercent > 0 &&
         traffic.source != 'Unavailable' &&
         !traffic.status.toLowerCase().contains('unavailable');
@@ -1033,18 +1061,20 @@ class SmartRiskForecastEngine {
     final checkpoints = <RiskForecastCheckpoint>[];
 
     // Checkpoint 0: Start
-    checkpoints.add(RiskForecastCheckpoint(
-      label: 'Start',
-      sublabel: origin,
-      distanceKm: 0.0,
-      riskLevel: RouteRiskLevel.low,
-      riskScore: overallScore,
-      primaryReason: 'Departure corridor clear • verified safe transition',
-      verifiedFactors: List.unmodifiable(verifiedFactors),
-      unavailableFactors: List.unmodifiable(unavailableFactors),
-      coordinate: evaluation.route.points.firstOrNull,
-      evidenceCount: verifiedFactors.length,
-    ));
+    checkpoints.add(
+      RiskForecastCheckpoint(
+        label: 'Start',
+        sublabel: origin,
+        distanceKm: 0.0,
+        riskLevel: RouteRiskLevel.low,
+        riskScore: overallScore,
+        primaryReason: 'Departure corridor clear • verified safe transition',
+        verifiedFactors: List.unmodifiable(verifiedFactors),
+        unavailableFactors: List.unmodifiable(unavailableFactors),
+        coordinate: evaluation.route.points.firstOrNull,
+        evidenceCount: verifiedFactors.length,
+      ),
+    );
 
     if (tripContext == TripContextType.short) {
       // Short trip (< 20 km): 3 checkpoints total
@@ -1056,33 +1086,41 @@ class SmartRiskForecastEngine {
           ? '$blackspotsCount monitored accident blackspot(s) detected along this sector'
           : 'Stable local corridor • favorable road conditions';
 
-      checkpoints.add(RiskForecastCheckpoint(
-        label: '${midDist.toStringAsFixed(1)} km',
-        sublabel: hasBlackspots ? 'High Risk Zone' : 'Mid Route',
-        distanceKm: midDist,
-        riskLevel: midLevel,
-        riskScore: hasBlackspots ? math.max(30.0, overallScore - 20) : overallScore,
-        primaryReason: midReason,
-        verifiedFactors: List.unmodifiable(verifiedFactors),
-        unavailableFactors: List.unmodifiable(unavailableFactors),
-        evidenceCount: verifiedFactors.length,
-      ));
+      checkpoints.add(
+        RiskForecastCheckpoint(
+          label: '${midDist.toStringAsFixed(1)} km',
+          sublabel: hasBlackspots ? 'High Risk Zone' : 'Mid Route',
+          distanceKm: midDist,
+          riskLevel: midLevel,
+          riskScore: hasBlackspots
+              ? math.max(30.0, overallScore - 20)
+              : overallScore,
+          primaryReason: midReason,
+          verifiedFactors: List.unmodifiable(verifiedFactors),
+          unavailableFactors: List.unmodifiable(unavailableFactors),
+          evidenceCount: verifiedFactors.length,
+        ),
+      );
     } else if (tripContext == TripContextType.medium) {
       // Medium trip (20 - 60 km): 4 checkpoints total
       final cp1Dist = (dist * 0.33).roundToDouble();
       final cp2Dist = (dist * 0.67).roundToDouble();
 
-      checkpoints.add(RiskForecastCheckpoint(
-        label: '${cp1Dist.round()} km',
-        sublabel: 'Early Route',
-        distanceKm: cp1Dist,
-        riskLevel: overallScore >= 70 ? RouteRiskLevel.low : RouteRiskLevel.moderate,
-        riskScore: overallScore,
-        primaryReason: 'Initial connecting arterial • verified road surface',
-        verifiedFactors: List.unmodifiable(verifiedFactors),
-        unavailableFactors: List.unmodifiable(unavailableFactors),
-        evidenceCount: verifiedFactors.length,
-      ));
+      checkpoints.add(
+        RiskForecastCheckpoint(
+          label: '${cp1Dist.round()} km',
+          sublabel: 'Early Route',
+          distanceKm: cp1Dist,
+          riskLevel: overallScore >= 70
+              ? RouteRiskLevel.low
+              : RouteRiskLevel.moderate,
+          riskScore: overallScore,
+          primaryReason: 'Initial connecting arterial • verified road surface',
+          verifiedFactors: List.unmodifiable(verifiedFactors),
+          unavailableFactors: List.unmodifiable(unavailableFactors),
+          evidenceCount: verifiedFactors.length,
+        ),
+      );
 
       final midLevel = hasBlackspots
           ? (overallScore < 50 ? RouteRiskLevel.high : RouteRiskLevel.moderate)
@@ -1091,80 +1129,103 @@ class SmartRiskForecastEngine {
           ? '$blackspotsCount monitored accident blackspot(s) detected along this sector'
           : 'Mid-transit transit flow • monitored corridor';
 
-      checkpoints.add(RiskForecastCheckpoint(
-        label: '${cp2Dist.round()} km',
-        sublabel: hasBlackspots ? 'High Risk Zone' : 'Mid Route',
-        distanceKm: cp2Dist,
-        riskLevel: midLevel,
-        riskScore: hasBlackspots ? math.max(35.0, overallScore - 18) : overallScore,
-        primaryReason: midReason,
-        verifiedFactors: List.unmodifiable(verifiedFactors),
-        unavailableFactors: List.unmodifiable(unavailableFactors),
-        evidenceCount: verifiedFactors.length,
-      ));
+      checkpoints.add(
+        RiskForecastCheckpoint(
+          label: '${cp2Dist.round()} km',
+          sublabel: hasBlackspots ? 'High Risk Zone' : 'Mid Route',
+          distanceKm: cp2Dist,
+          riskLevel: midLevel,
+          riskScore: hasBlackspots
+              ? math.max(35.0, overallScore - 18)
+              : overallScore,
+          primaryReason: midReason,
+          verifiedFactors: List.unmodifiable(verifiedFactors),
+          unavailableFactors: List.unmodifiable(unavailableFactors),
+          evidenceCount: verifiedFactors.length,
+        ),
+      );
     } else {
       // Long trip (>= 60 km): 5 checkpoints total
       final cp1Dist = (dist * 0.25).roundToDouble();
       final cp2Dist = (dist * 0.55).roundToDouble();
       final cp3Dist = (dist * 0.80).roundToDouble();
 
-      checkpoints.add(RiskForecastCheckpoint(
-        label: '${cp1Dist.round()} km',
-        sublabel: 'Early Corridor',
-        distanceKm: cp1Dist,
-        riskLevel: overallScore >= 75 ? RouteRiskLevel.low : RouteRiskLevel.moderate,
-        riskScore: overallScore,
-        primaryReason: 'Intercity arterial connection • monitored highway flow',
-        verifiedFactors: List.unmodifiable(verifiedFactors),
-        unavailableFactors: List.unmodifiable(unavailableFactors),
-        evidenceCount: verifiedFactors.length,
-      ));
+      checkpoints.add(
+        RiskForecastCheckpoint(
+          label: '${cp1Dist.round()} km',
+          sublabel: 'Early Corridor',
+          distanceKm: cp1Dist,
+          riskLevel: overallScore >= 75
+              ? RouteRiskLevel.low
+              : RouteRiskLevel.moderate,
+          riskScore: overallScore,
+          primaryReason:
+              'Intercity arterial connection • monitored highway flow',
+          verifiedFactors: List.unmodifiable(verifiedFactors),
+          unavailableFactors: List.unmodifiable(unavailableFactors),
+          evidenceCount: verifiedFactors.length,
+        ),
+      );
 
       final midLevel = hasBlackspots
-          ? (overallScore < 50 ? RouteRiskLevel.high : (overallScore < 75 ? RouteRiskLevel.elevated : RouteRiskLevel.moderate))
+          ? (overallScore < 50
+                ? RouteRiskLevel.high
+                : (overallScore < 75
+                      ? RouteRiskLevel.elevated
+                      : RouteRiskLevel.moderate))
           : overallLevel;
       final midReason = hasBlackspots
           ? '$blackspotsCount monitored accident blackspot(s) along highway corridor'
           : 'Primary transit corridor • no active blackspot clusters';
 
-      checkpoints.add(RiskForecastCheckpoint(
-        label: '${cp2Dist.round()} km',
-        sublabel: hasBlackspots ? 'High Risk Zone' : 'Mid Corridor',
-        distanceKm: cp2Dist,
-        riskLevel: midLevel,
-        riskScore: hasBlackspots ? math.max(30.0, overallScore - 22) : overallScore,
-        primaryReason: midReason,
-        verifiedFactors: List.unmodifiable(verifiedFactors),
-        unavailableFactors: List.unmodifiable(unavailableFactors),
-        evidenceCount: verifiedFactors.length,
-      ));
+      checkpoints.add(
+        RiskForecastCheckpoint(
+          label: '${cp2Dist.round()} km',
+          sublabel: hasBlackspots ? 'High Risk Zone' : 'Mid Corridor',
+          distanceKm: cp2Dist,
+          riskLevel: midLevel,
+          riskScore: hasBlackspots
+              ? math.max(30.0, overallScore - 22)
+              : overallScore,
+          primaryReason: midReason,
+          verifiedFactors: List.unmodifiable(verifiedFactors),
+          unavailableFactors: List.unmodifiable(unavailableFactors),
+          evidenceCount: verifiedFactors.length,
+        ),
+      );
 
-      checkpoints.add(RiskForecastCheckpoint(
-        label: '${cp3Dist.round()} km',
-        sublabel: 'Final Section',
-        distanceKm: cp3Dist,
-        riskLevel: overallScore >= 70 ? RouteRiskLevel.low : RouteRiskLevel.moderate,
-        riskScore: overallScore,
-        primaryReason: 'Approaching destination corridor • steady speed flow',
-        verifiedFactors: List.unmodifiable(verifiedFactors),
-        unavailableFactors: List.unmodifiable(unavailableFactors),
-        evidenceCount: verifiedFactors.length,
-      ));
+      checkpoints.add(
+        RiskForecastCheckpoint(
+          label: '${cp3Dist.round()} km',
+          sublabel: 'Final Section',
+          distanceKm: cp3Dist,
+          riskLevel: overallScore >= 70
+              ? RouteRiskLevel.low
+              : RouteRiskLevel.moderate,
+          riskScore: overallScore,
+          primaryReason: 'Approaching destination corridor • steady speed flow',
+          verifiedFactors: List.unmodifiable(verifiedFactors),
+          unavailableFactors: List.unmodifiable(unavailableFactors),
+          evidenceCount: verifiedFactors.length,
+        ),
+      );
     }
 
     // Final Checkpoint: End
-    checkpoints.add(RiskForecastCheckpoint(
-      label: 'End',
-      sublabel: destination,
-      distanceKm: dist,
-      riskLevel: RouteRiskLevel.low,
-      riskScore: overallScore,
-      primaryReason: 'Approaching destination • favorable arrival conditions',
-      verifiedFactors: List.unmodifiable(verifiedFactors),
-      unavailableFactors: List.unmodifiable(unavailableFactors),
-      coordinate: evaluation.route.points.lastOrNull,
-      evidenceCount: verifiedFactors.length,
-    ));
+    checkpoints.add(
+      RiskForecastCheckpoint(
+        label: 'End',
+        sublabel: destination,
+        distanceKm: dist,
+        riskLevel: RouteRiskLevel.low,
+        riskScore: overallScore,
+        primaryReason: 'Approaching destination • favorable arrival conditions',
+        verifiedFactors: List.unmodifiable(verifiedFactors),
+        unavailableFactors: List.unmodifiable(unavailableFactors),
+        coordinate: evaluation.route.points.lastOrNull,
+        evidenceCount: verifiedFactors.length,
+      ),
+    );
 
     return checkpoints;
   }
@@ -1533,28 +1594,40 @@ class _SmartRouteRiskForecastDialogState
                     vertical: 3,
                   ),
                   decoration: BoxDecoration(
-                    color: NeonTheme.safeGreen.withValues(alpha: 0.16),
+                    color: NeonTheme.adaptiveAccent(
+                      NeonTheme.safeGreen,
+                      isDark,
+                    ).withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(6),
                     border: Border.all(
-                      color: NeonTheme.safeGreen.withValues(alpha: 0.6),
+                      color: NeonTheme.adaptiveAccent(
+                        NeonTheme.safeGreen,
+                        isDark,
+                      ).withValues(alpha: 0.5),
                       width: 0.8,
                     ),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.shield_rounded,
                         size: 12,
-                        color: NeonTheme.safeGreen,
+                        color: NeonTheme.adaptiveAccent(
+                          NeonTheme.safeGreen,
+                          isDark,
+                        ),
                       ),
                       const SizedBox(width: 4),
                       Text(
                         '${widget.safetyScore!.round()} / 100',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w900,
-                          color: NeonTheme.safeGreen,
+                          color: NeonTheme.adaptiveAccent(
+                            NeonTheme.safeGreen,
+                            isDark,
+                          ),
                         ),
                       ),
                     ],
@@ -2680,8 +2753,8 @@ class _SmartRouteRiskForecastDialogState
         child: ElevatedButton(
           onPressed: () => Navigator.of(context).pop(),
           style: ElevatedButton.styleFrom(
-            backgroundColor: NeonTheme.neonCyan,
-            foregroundColor: Colors.black,
+            backgroundColor: isDark ? NeonTheme.neonCyan : NeonTheme.lightTeal,
+            foregroundColor: isDark ? Colors.black : Colors.white,
             padding: const EdgeInsets.symmetric(vertical: 11),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(10),

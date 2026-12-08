@@ -33,6 +33,7 @@ class SmartRouteComparison {
   final double? weather;
   final double? lighting;
   final double? accessibility;
+  final String accessibilityStatus;
   final Map<String, bool> evidenceAvailability;
   final double? preferenceMatch;
   final bool isRecommended;
@@ -56,6 +57,7 @@ class SmartRouteComparison {
     this.weather,
     this.lighting,
     this.accessibility,
+    this.accessibilityStatus = 'Insufficient data',
     required this.evidenceAvailability,
     this.preferenceMatch,
     this.isRecommended = false,
@@ -205,6 +207,8 @@ class SmartRouteComparisonEngine {
       final weather = extractFactorScore(eval?.safety, 'Weather');
       final lighting = extractFactorScore(eval?.safety, 'Lighting');
       final accessibility = extractFactorScore(eval?.safety, 'Accessibility');
+      final accessibilityStatus =
+          eval?.safety.accessibilityStatusLabel ?? 'Insufficient data';
 
       final evidence = checkEvidenceAvailability(eval);
 
@@ -232,6 +236,7 @@ class SmartRouteComparisonEngine {
           weather: weather,
           lighting: lighting,
           accessibility: accessibility,
+          accessibilityStatus: accessibilityStatus,
           evidenceAvailability: evidence,
           preferenceMatch: preferenceMatch,
         ),
@@ -282,6 +287,7 @@ class SmartRouteComparisonEngine {
           weather: p.weather,
           lighting: p.lighting,
           accessibility: p.accessibility,
+          accessibilityStatus: p.accessibilityStatus,
           evidenceAvailability: p.evidenceAvailability,
           preferenceMatch: p.preferenceMatch,
           isRecommended: isRec,
@@ -466,6 +472,25 @@ class SmartRouteComparisonEngine {
       tamilCons.add('பாதுகாப்பு மதிப்பீடு கிடைக்கவில்லை');
     }
 
+    if (profile.isAccessibilityModeActive) {
+      if (current.accessibilityStatus == 'Insufficient data' ||
+          current.accessibility == null) {
+        cons.add('Accessibility: Insufficient data mapped along this route');
+        tamilCons.add('அணுகல் வசதி: இந்த வழியில் போதுமான தரவு இல்லை');
+      } else if (current.accessibilityStatus ==
+          'Some accessibility information unavailable') {
+        cons.add('Some accessibility information unavailable');
+        tamilCons.add('சில அணுகல் தகவல்கள் கிடைக்கவில்லை');
+      } else if (current.accessibility! >= 75) {
+        pros.add(
+          'Verified accessibility information (${current.accessibility!.round()}%)',
+        );
+        tamilPros.add(
+          'சரிபார்க்கப்பட்ட அணுகல் தகவல் (${current.accessibility!.round()}%)',
+        );
+      }
+    }
+
     if (current.preferenceMatch != null && current.preferenceMatch! >= 75) {
       pros.add(
         'Matches your ${profile.vehicleMode} & ${profile.safetyPriority} preference (${current.preferenceMatch!.round()}%)',
@@ -592,6 +617,7 @@ class _PreliminaryComparison {
   final double? weather;
   final double? lighting;
   final double? accessibility;
+  final String accessibilityStatus;
   final Map<String, bool> evidenceAvailability;
   final double? preferenceMatch;
 
@@ -608,6 +634,7 @@ class _PreliminaryComparison {
     this.weather,
     this.lighting,
     this.accessibility,
+    this.accessibilityStatus = 'Insufficient data',
     required this.evidenceAvailability,
     this.preferenceMatch,
   });
@@ -834,13 +861,14 @@ class SmartRouteComparisonView extends StatelessWidget {
   // --------------------------------------------------------------------------
 
   Widget _buildHeader(BuildContext context) {
+    final accent = NeonTheme.adaptiveAccent(NeonTheme.neonCyan, isDarkMode);
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: isDarkMode ? NeonTheme.cardDark : NeonTheme.cardLight,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: isDarkMode ? NeonTheme.cyanBorder : const Color(0x330284C7),
+          color: isDarkMode ? NeonTheme.cyanBorder : NeonTheme.lightBorder,
           width: 1.2,
         ),
         boxShadow: NeonTheme.cardShadow(isDarkMode),
@@ -851,18 +879,14 @@ class SmartRouteComparisonView extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: NeonTheme.neonCyan.withValues(alpha: 0.15),
+              color: accent.withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(14),
               border: Border.all(
-                color: NeonTheme.neonCyan.withValues(alpha: 0.4),
+                color: accent.withValues(alpha: 0.35),
                 width: 1.0,
               ),
             ),
-            child: const Icon(
-              Icons.compare_arrows_rounded,
-              color: NeonTheme.neonCyan,
-              size: 28,
-            ),
+            child: Icon(Icons.compare_arrows_rounded, color: accent, size: 28),
           ),
           const SizedBox(width: 16),
           Expanded(
@@ -1051,7 +1075,7 @@ class SmartRouteComparisonView extends StatelessWidget {
         color: isDarkMode ? NeonTheme.cardDark : NeonTheme.cardLight,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: isDarkMode ? NeonTheme.cyanBorder : const Color(0x330284C7),
+          color: isDarkMode ? NeonTheme.cyanBorder : NeonTheme.lightBorder,
           width: 1.0,
         ),
         boxShadow: NeonTheme.cardShadow(isDarkMode),
@@ -1290,7 +1314,7 @@ class SmartRouteComparisonView extends StatelessWidget {
         color: isDarkMode ? NeonTheme.cardDark : NeonTheme.cardLight,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: isDarkMode ? NeonTheme.cyanBorder : const Color(0x330284C7),
+          color: isDarkMode ? NeonTheme.cyanBorder : NeonTheme.lightBorder,
           width: 1.2,
         ),
         boxShadow: NeonTheme.cardShadow(isDarkMode),
@@ -1501,9 +1525,33 @@ class SmartRouteComparisonView extends StatelessWidget {
               title: SmartRouteComparisonLocalization.accessibility(isTamil),
               icon: Icons.accessible_rounded,
               comparisons: comparisons,
-              cellBuilder: (comp) => _buildValueCell(
-                value: comp.factorDisplay(comp.accessibility, isTamil: isTamil),
-                isAvailable: comp.accessibility != null,
+              cellBuilder: (comp) => Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _buildValueCell(
+                    value: comp.factorDisplay(
+                      comp.accessibility,
+                      isTamil: isTamil,
+                    ),
+                    isAvailable: comp.accessibility != null,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    comp.accessibilityStatus,
+                    style: TextStyle(
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w600,
+                      color:
+                          comp.accessibilityStatus ==
+                              'Verified accessibility information'
+                          ? NeonTheme.safeGreen
+                          : (isDarkMode
+                                ? NeonTheme.textSecondaryDark
+                                : NeonTheme.textSecondaryLight),
+                    ),
+                  ),
+                ],
               ),
             ),
             // Action Buttons Row
@@ -1701,6 +1749,7 @@ class SmartRouteComparisonView extends StatelessWidget {
     SmartRouteComparison comp,
   ) {
     final isSelected = comp.routeIndex == selectedRouteIndex;
+    final accent = NeonTheme.adaptiveAccent(NeonTheme.neonCyan, isDarkMode);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1708,14 +1757,16 @@ class SmartRouteComparisonView extends StatelessWidget {
         ElevatedButton(
           style: ElevatedButton.styleFrom(
             backgroundColor: isSelected
-                ? NeonTheme.neonCyan.withValues(alpha: 0.25)
-                : NeonTheme.neonCyan,
-            foregroundColor: isSelected ? NeonTheme.neonCyan : Colors.black,
+                ? accent.withValues(alpha: isDarkMode ? 0.25 : 0.14)
+                : (isDarkMode ? NeonTheme.neonCyan : NeonTheme.lightTeal),
+            foregroundColor: isSelected
+                ? accent
+                : (isDarkMode ? Colors.black : Colors.white),
             elevation: isSelected ? 0 : 2,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(10),
               side: isSelected
-                  ? const BorderSide(color: NeonTheme.neonCyan, width: 1.2)
+                  ? BorderSide(color: accent, width: 1.2)
                   : BorderSide.none,
             ),
             padding: const EdgeInsets.symmetric(vertical: 10),
@@ -1734,8 +1785,13 @@ class SmartRouteComparisonView extends StatelessWidget {
             Expanded(
               child: OutlinedButton(
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: NeonTheme.neonCyan,
-                  side: const BorderSide(color: Color(0x4038BDF8), width: 0.8),
+                  foregroundColor: accent,
+                  side: BorderSide(
+                    color: isDarkMode
+                        ? const Color(0x4038BDF8)
+                        : NeonTheme.lightBorder,
+                    width: 0.9,
+                  ),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(8),
                   ),
@@ -2043,7 +2099,9 @@ class SmartRouteComparisonView extends StatelessWidget {
           ),
           _buildCompactFactorRow(
             SmartRouteComparisonLocalization.accessibility(isTamil),
-            comp.factorDisplay(comp.accessibility, isTamil: isTamil),
+            comp.accessibility != null
+                ? '${comp.factorDisplay(comp.accessibility, isTamil: isTamil)} · ${comp.accessibilityStatus}'
+                : comp.accessibilityStatus,
             comp.accessibility != null,
           ),
           const SizedBox(height: 16),
@@ -2130,18 +2188,25 @@ class SmartRouteComparisonView extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: isAvailable
-                  ? (isDarkMode
-                        ? NeonTheme.textPrimaryDark
-                        : NeonTheme.textPrimaryLight)
-                  : (isDarkMode
-                        ? NeonTheme.textSecondaryDark.withValues(alpha: 0.6)
-                        : NeonTheme.textSecondaryLight.withValues(alpha: 0.6)),
+          Flexible(
+            child: Text(
+              value,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.end,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: isAvailable
+                    ? (isDarkMode
+                          ? NeonTheme.textPrimaryDark
+                          : NeonTheme.textPrimaryLight)
+                    : (isDarkMode
+                          ? NeonTheme.textSecondaryDark.withValues(alpha: 0.6)
+                          : NeonTheme.textSecondaryLight.withValues(
+                              alpha: 0.6,
+                            )),
+              ),
             ),
           ),
         ],
@@ -2177,7 +2242,7 @@ class SmartRouteComparisonView extends StatelessWidget {
         color: isDarkMode ? NeonTheme.cardDark : NeonTheme.cardLight,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: isDarkMode ? NeonTheme.cyanBorder : const Color(0x330284C7),
+          color: isDarkMode ? NeonTheme.cyanBorder : NeonTheme.lightBorder,
           width: 1.0,
         ),
       ),
@@ -2373,7 +2438,7 @@ class SmartRouteComparisonView extends StatelessWidget {
           color: isDarkMode ? NeonTheme.cardDark : NeonTheme.cardLight,
           borderRadius: BorderRadius.circular(24),
           border: Border.all(
-            color: isDarkMode ? NeonTheme.cyanBorder : const Color(0x330284C7),
+            color: isDarkMode ? NeonTheme.cyanBorder : NeonTheme.lightBorder,
             width: 1.2,
           ),
           boxShadow: NeonTheme.cardShadow(isDarkMode),

@@ -1035,7 +1035,7 @@ class _SafetyAnalyticsDashboardViewState
         color: isDark ? NeonTheme.cardDark : NeonTheme.cardLight,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: isDark ? NeonTheme.cyanBorder : const Color(0x350284C7),
+          color: isDark ? NeonTheme.cyanBorder : NeonTheme.lightBorder,
           width: 1.2,
         ),
         boxShadow: NeonTheme.cardShadow(isDark),
@@ -1188,6 +1188,7 @@ class _SafetyAnalyticsDashboardViewState
 
   Widget _buildFilterChip(String key, String label, bool isDark) {
     final isSelected = _timeFilter == key;
+    final accent = NeonTheme.adaptiveAccent(NeonTheme.neonCyan, isDark);
     return InkWell(
       onTap: () => setState(() => _timeFilter = key),
       borderRadius: BorderRadius.circular(8),
@@ -1195,13 +1196,13 @@ class _SafetyAnalyticsDashboardViewState
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
           color: isSelected
-              ? NeonTheme.neonCyan.withValues(alpha: 0.18)
+              ? accent.withValues(alpha: isDark ? 0.18 : 0.12)
               : (isDark ? NeonTheme.cardDark : NeonTheme.cardLight),
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
             color: isSelected
-                ? NeonTheme.neonCyan
-                : (isDark ? Colors.white12 : Colors.black12),
+                ? accent
+                : (isDark ? Colors.white12 : NeonTheme.lightBorder),
             width: isSelected ? 1.4 : 1,
           ),
         ),
@@ -1211,7 +1212,7 @@ class _SafetyAnalyticsDashboardViewState
             fontSize: 11.5,
             fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
             color: isSelected
-                ? NeonTheme.neonCyan
+                ? accent
                 : (isDark
                       ? NeonTheme.textSecondaryDark
                       : NeonTheme.textSecondaryLight),
@@ -1411,7 +1412,7 @@ class _SafetyAnalyticsDashboardViewState
         color: isDark ? NeonTheme.cardDark : NeonTheme.cardLight,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: isDark ? NeonTheme.cyanBorder : const Color(0x350284C7),
+          color: isDark ? NeonTheme.cyanBorder : NeonTheme.lightBorder,
           width: 1.2,
         ),
         boxShadow: NeonTheme.cardShadow(isDark),
@@ -1421,9 +1422,9 @@ class _SafetyAnalyticsDashboardViewState
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.show_chart_rounded,
-                color: NeonTheme.neonCyan,
+                color: NeonTheme.adaptiveAccent(NeonTheme.neonCyan, isDark),
                 size: 20,
               ),
               const SizedBox(width: 8),
@@ -1545,16 +1546,28 @@ class _SafetyAnalyticsDashboardViewState
                     vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: NeonTheme.safeGreen.withValues(alpha: 0.15),
+                    color: NeonTheme.adaptiveAccent(
+                      NeonTheme.safeGreen,
+                      isDark,
+                    ).withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: NeonTheme.safeGreen, width: 1.2),
+                    border: Border.all(
+                      color: NeonTheme.adaptiveAccent(
+                        NeonTheme.safeGreen,
+                        isDark,
+                      ),
+                      width: 1.2,
+                    ),
                   ),
                   child: Text(
                     '${safest!.safetyScore!.round()}% Safety',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w900,
-                      color: NeonTheme.safeGreen,
+                      color: NeonTheme.adaptiveAccent(
+                        NeonTheme.safeGreen,
+                        isDark,
+                      ),
                     ),
                   ),
                 ),
@@ -1567,7 +1580,7 @@ class _SafetyAnalyticsDashboardViewState
               style: TextStyle(
                 fontSize: 12,
                 fontStyle: FontStyle.italic,
-                color: isDark ? Colors.white38 : Colors.black38,
+                color: isDark ? Colors.white38 : NeonTheme.textSecondaryLight,
               ),
             ),
             const SizedBox(height: 10),
@@ -1578,8 +1591,10 @@ class _SafetyAnalyticsDashboardViewState
                 icon: const Icon(Icons.explore_rounded, size: 14),
                 label: Text(SafetyAnalyticsLocalization.planARoute(_isTamil)),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: NeonTheme.neonCyan,
-                  foregroundColor: Colors.black,
+                  backgroundColor: isDark
+                      ? NeonTheme.neonCyan
+                      : NeonTheme.lightTeal,
+                  foregroundColor: isDark ? Colors.black : Colors.white,
                   visualDensity: VisualDensity.compact,
                 ),
               ),
@@ -1657,7 +1672,7 @@ class _SafetyAnalyticsDashboardViewState
         color: isDark ? NeonTheme.cardDark : NeonTheme.cardLight,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: isDark ? NeonTheme.cyanBorder : const Color(0x350284C7),
+          color: isDark ? NeonTheme.cyanBorder : NeonTheme.lightBorder,
           width: 1.2,
         ),
         boxShadow: NeonTheme.cardShadow(isDark),
@@ -1927,7 +1942,7 @@ class _SafetyAnalyticsDashboardViewState
         color: isDark ? NeonTheme.cardDark : NeonTheme.cardLight,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: isDark ? NeonTheme.cyanBorder : const Color(0x350284C7),
+          color: isDark ? NeonTheme.cyanBorder : NeonTheme.lightBorder,
           width: 1.2,
         ),
       ),
@@ -2191,7 +2206,7 @@ class _SafetyAnalyticsDashboardViewState
         color: isDark ? NeonTheme.cardDark : NeonTheme.cardLight,
         borderRadius: BorderRadius.circular(24),
         border: Border.all(
-          color: isDark ? NeonTheme.cyanBorder : const Color(0x350284C7),
+          color: isDark ? NeonTheme.cyanBorder : NeonTheme.lightBorder,
           width: 1.2,
         ),
         boxShadow: NeonTheme.cardShadow(isDark),
@@ -2203,18 +2218,24 @@ class _SafetyAnalyticsDashboardViewState
             width: 80,
             height: 80,
             decoration: BoxDecoration(
-              color: NeonTheme.neonCyan.withValues(alpha: 0.12),
+              color: NeonTheme.adaptiveAccent(
+                NeonTheme.neonCyan,
+                isDark,
+              ).withValues(alpha: 0.12),
               shape: BoxShape.circle,
               border: Border.all(
-                color: NeonTheme.neonCyan.withValues(alpha: 0.4),
+                color: NeonTheme.adaptiveAccent(
+                  NeonTheme.neonCyan,
+                  isDark,
+                ).withValues(alpha: 0.4),
                 width: 1.5,
               ),
             ),
-            child: const Center(
+            child: Center(
               child: Icon(
                 Icons.analytics_rounded,
                 size: 42,
-                color: NeonTheme.neonCyan,
+                color: NeonTheme.adaptiveAccent(NeonTheme.neonCyan, isDark),
               ),
             ),
           ),
@@ -2250,8 +2271,10 @@ class _SafetyAnalyticsDashboardViewState
               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
             ),
             style: ElevatedButton.styleFrom(
-              backgroundColor: NeonTheme.neonCyan,
-              foregroundColor: Colors.black,
+              backgroundColor: isDark
+                  ? NeonTheme.neonCyan
+                  : NeonTheme.lightTeal,
+              foregroundColor: isDark ? Colors.black : Colors.white,
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),

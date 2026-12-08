@@ -16,6 +16,11 @@ from flask import Flask, jsonify, request
 from flask_cors import CORS
 import pandas as pd
 
+try:
+    from voice_companion import process_voice_companion_payload
+except ImportError:
+    from lib.python_ai.voice_companion import process_voice_companion_payload
+
 app = Flask(__name__)
 CORS(app, resources={r"/*": {"origins": "*"}})
 
@@ -3428,6 +3433,28 @@ def complete_trip_sharing():
         })
     except Exception as exc:
         return jsonify({"success": False, "error": str(exc)}), 500
+
+@app.route("/ai-voice-assistant", methods=["POST", "OPTIONS"])
+def ai_voice_assistant():
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"})
+    try:
+        raw_length = request.content_length
+        if raw_length is None:
+            raw_length = len(request.get_data(cache=True) or b"")
+        payload = request.get_json(silent=True)
+        body, status_code = process_voice_companion_payload(raw_length, payload)
+        return jsonify(body), status_code
+    except Exception:
+        return jsonify({
+            "success": False,
+            "error": "Unable to process voice assistant request right now.",
+            "spokenText": "Unable to process your route question right now.",
+            "displayText": "Unable to process your route question right now.",
+            "intent": "server_error",
+            "dataAvailable": False,
+        }), 500
+
 
 if __name__ == "__main__":
     app.run(

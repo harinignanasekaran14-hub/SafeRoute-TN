@@ -1235,6 +1235,7 @@ class _SmartNearbyPlacesViewState extends State<SmartNearbyPlacesView> {
   // --------------------------------------------------------------------------
 
   Widget _buildHeader(bool isDark) {
+    final accent = NeonTheme.adaptiveAccent(NeonTheme.neonCyan, isDark);
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -1243,7 +1244,7 @@ class _SmartNearbyPlacesViewState extends State<SmartNearbyPlacesView> {
         border: Border.all(
           color: _isEmergencyMode
               ? NeonTheme.dangerRed.withValues(alpha: 0.6)
-              : (isDark ? NeonTheme.cyanBorder : const Color(0x350284C7)),
+              : (isDark ? NeonTheme.cyanBorder : NeonTheme.lightBorder),
           width: 1.2,
         ),
         boxShadow: _isEmergencyMode
@@ -1260,18 +1261,15 @@ class _SmartNearbyPlacesViewState extends State<SmartNearbyPlacesView> {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color:
-                  (_isEmergencyMode ? NeonTheme.dangerRed : NeonTheme.neonCyan)
-                      .withValues(alpha: 0.15),
+              color: (_isEmergencyMode ? NeonTheme.dangerRed : accent)
+                  .withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(
               _isEmergencyMode
                   ? Icons.emergency_rounded
                   : Icons.explore_rounded,
-              color: _isEmergencyMode
-                  ? NeonTheme.dangerRed
-                  : NeonTheme.neonCyan,
+              color: _isEmergencyMode ? NeonTheme.dangerRed : accent,
               size: 24,
             ),
           ),
@@ -1373,7 +1371,9 @@ class _SmartNearbyPlacesViewState extends State<SmartNearbyPlacesView> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
         decoration: BoxDecoration(
-          color: isSelected ? NeonTheme.neonCyan : Colors.transparent,
+          color: isSelected
+              ? (isDark ? NeonTheme.neonCyan : NeonTheme.lightTeal)
+              : Colors.transparent,
           borderRadius: BorderRadius.circular(8),
         ),
         child: Text(
@@ -1382,8 +1382,8 @@ class _SmartNearbyPlacesViewState extends State<SmartNearbyPlacesView> {
             fontSize: 10.5,
             fontWeight: isSelected ? FontWeight.w900 : FontWeight.w600,
             color: isSelected
-                ? Colors.black
-                : (isDark ? Colors.white70 : Colors.black87),
+                ? (isDark ? Colors.black : Colors.white)
+                : (isDark ? Colors.white70 : NeonTheme.textPrimaryLight),
           ),
         ),
       ),
@@ -1622,7 +1622,7 @@ class _SmartNearbyPlacesViewState extends State<SmartNearbyPlacesView> {
         color: isDark ? NeonTheme.cardDark : NeonTheme.cardLight,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: isDark ? NeonTheme.cyanBorder : const Color(0x350284C7),
+          color: isDark ? NeonTheme.cyanBorder : NeonTheme.lightBorder,
           width: 1.2,
         ),
         boxShadow: NeonTheme.cardShadow(isDark),
@@ -1632,9 +1632,9 @@ class _SmartNearbyPlacesViewState extends State<SmartNearbyPlacesView> {
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.shield_rounded,
-                color: NeonTheme.safeGreen,
+                color: NeonTheme.adaptiveAccent(NeonTheme.safeGreen, isDark),
                 size: 18,
               ),
               const SizedBox(width: 8),
@@ -1786,7 +1786,7 @@ class _SmartNearbyPlacesViewState extends State<SmartNearbyPlacesView> {
           color: isDark ? NeonTheme.cardDark : NeonTheme.cardLight,
           borderRadius: BorderRadius.circular(22),
           border: Border.all(
-            color: isDark ? NeonTheme.cyanBorder : const Color(0x350284C7),
+            color: isDark ? NeonTheme.cyanBorder : NeonTheme.lightBorder,
             width: 1.2,
           ),
           boxShadow: NeonTheme.cardShadow(isDark),
@@ -1798,15 +1798,21 @@ class _SmartNearbyPlacesViewState extends State<SmartNearbyPlacesView> {
               width: 72,
               height: 72,
               decoration: BoxDecoration(
-                color: NeonTheme.neonCyan.withValues(alpha: 0.14),
+                color: NeonTheme.adaptiveAccent(
+                  NeonTheme.neonCyan,
+                  isDark,
+                ).withValues(alpha: 0.14),
                 shape: BoxShape.circle,
-                border: Border.all(color: NeonTheme.neonCyan, width: 1.5),
+                border: Border.all(
+                  color: NeonTheme.adaptiveAccent(NeonTheme.neonCyan, isDark),
+                  width: 1.5,
+                ),
               ),
-              child: const Center(
+              child: Center(
                 child: Icon(
                   Icons.alt_route_rounded,
                   size: 36,
-                  color: NeonTheme.neonCyan,
+                  color: NeonTheme.adaptiveAccent(NeonTheme.neonCyan, isDark),
                 ),
               ),
             ),
@@ -1844,8 +1850,10 @@ class _SmartNearbyPlacesViewState extends State<SmartNearbyPlacesView> {
                 ),
               ),
               style: ElevatedButton.styleFrom(
-                backgroundColor: NeonTheme.neonCyan,
-                foregroundColor: Colors.black,
+                backgroundColor: isDark
+                    ? NeonTheme.neonCyan
+                    : NeonTheme.lightTeal,
+                foregroundColor: isDark ? Colors.black : Colors.white,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 20,
                   vertical: 12,
@@ -2036,18 +2044,18 @@ class NearbyPlaceCard extends StatelessWidget {
             const SizedBox(height: 6),
             Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.accessible_rounded,
                   size: 13,
-                  color: NeonTheme.neonCyan,
+                  color: NeonTheme.adaptiveAccent(NeonTheme.neonCyan, isDark),
                 ),
                 const SizedBox(width: 4),
                 Text(
                   place.accessibilityInfo ?? 'Wheelchair accessible',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w700,
-                    color: NeonTheme.neonCyan,
+                    color: NeonTheme.adaptiveAccent(NeonTheme.neonCyan, isDark),
                   ),
                 ),
               ],
@@ -2070,8 +2078,15 @@ class NearbyPlaceCard extends StatelessWidget {
                   ),
                 ),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: NeonTheme.neonCyan,
-                  side: const BorderSide(color: NeonTheme.cyanBorder),
+                  foregroundColor: NeonTheme.adaptiveAccent(
+                    NeonTheme.neonCyan,
+                    isDark,
+                  ),
+                  side: BorderSide(
+                    color: isDark
+                        ? NeonTheme.cyanBorder
+                        : NeonTheme.lightBorder,
+                  ),
                   visualDensity: VisualDensity.compact,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,
